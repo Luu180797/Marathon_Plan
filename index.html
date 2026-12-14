@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marathonplan Zürich</title>
+<meta name="theme-color" content="#0f1b25">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marathon">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf9,#0b1117);--ink:light-dark(#121619,#e8ecef);--mute:light-dark(#6b7279,#8d98a3);--blue:light-dark(#1d2b37,#c9d3dc);--blue2:light-dark(#eceeef,#16202a);--acc:#e4572e;--line:light-dark(#e2e5e7,#222d37)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:900px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+body[data-v=plan] .vs,body[data-v=dehnen] .vs,body:not([data-v=plan]) .vp,body:not([data-v=dehnen]) .vd{display:none}
+body[data-v=plan] .chart,body[data-v=dehnen] .vd{padding-top:max(24px,calc(env(safe-area-inset-top,0px) + 16px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs a{flex:1;min-height:60px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px;color:var(--mute);text-decoration:none}
+.tabs a.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
+.sub{color:var(--mute);font-size:15px;margin:0 0 16px}
+.trk{height:4px;background:var(--blue2);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.trk i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.bars{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:4px;align-items:end;height:180px}
+.bar{position:relative;background:var(--blue2);border-radius:2px;cursor:pointer}
+.bar i{position:absolute;left:0;right:0;bottom:0;background:var(--blue);border-radius:2px}
+.bar.on i,.bar.race i{background:var(--acc)}
+.axis{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:4px;font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+.ft{height:120px}.ft .bar{cursor:default}.ft .bar i{background:var(--acc)}
+.mv{margin-top:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:#0f1b25;color:#f3f5f7;padding-top:max(28px,calc(env(safe-area-inset-top,0px) + 12px))}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.14)}
+.top h1{font-size:clamp(22px,4.5vw,28px);font-weight:600;letter-spacing:-.01em}
+.cd{font-size:15px;color:#9fb0bf}
+.cd b{font-size:22px;font-weight:600;color:#fff}
+.bib{padding:26px 0 4px}
+.bib small{display:block;color:#9fb0bf;font-size:14px}
+.bib .now{font-size:clamp(32px,8vw,52px);font-weight:300;line-height:1.08;letter-spacing:-.02em;margin:8px 0 12px}
+.bib .tag{font-size:14px;color:#ff8a63;font-weight:600}
+.next{margin-top:22px;border-top:1px solid rgba(255,255,255,.14);padding-top:14px;font-size:16px;color:#dfe5ea}
+.next span{color:#9fb0bf;font-size:14px;display:block}
+</style>
+<section class="hero band vs"><div class="wrap">
+  <div class="top"><h1>Zürich Marathon</h1><div class="cd">So 11.04.2027 · noch <b id="days"></b> Tage</div></div>
+  <div class="bib">
+    <small id="today-lbl">Heute</small>
+    <div class="now" id="today"></div>
+    <span class="tag" id="phase"></span>
+    <div class="next"><span id="tom-lbl">Morgen</span><div id="tom"></div></div>
+  </div>
+</div></section>
+
+<style>
+.prog h2{font-size:clamp(22px,4.5vw,28px);font-weight:600;letter-spacing:-.01em;margin-bottom:2px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:18px;margin:14px 0 8px}
+.big div{border-top:1px solid var(--ink);padding-top:12px}
+.big b{display:block;font-size:clamp(30px,7vw,40px);font-weight:300;letter-spacing:-.02em;line-height:1.05}
+.big span{color:var(--mute);font-size:14px}
+.zr{display:grid;grid-template-columns:7.8em minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.zr small{display:block;color:var(--mute);font-size:13px}
+.zb{position:relative;height:10px;background:var(--blue2);border-radius:2px;overflow:hidden}
+.zb i{position:absolute;left:0;top:0;bottom:0;background:var(--mute);opacity:.35}
+.zb u{position:absolute;left:0;top:3px;bottom:3px;background:var(--acc);border-radius:1px}
+.zr em{font-style:normal;white-space:nowrap;font-weight:600;font-size:14px}
+.prog h3{font-size:20px;margin:30px 0 4px}
+.wn{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center;text-align:center}
+.wn button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:300 26px/1 "Hanken Grotesk",sans-serif;cursor:pointer}
+.wn button:disabled{opacity:.3}
+.wn .sub{margin:4px 0 0}
+</style>
+<section class="prog band vs"><div class="wrap">
+  <div class="wn"><button type="button" id="wp" aria-label="Vorherige Woche">‹</button><div><h2 id="ph"></h2><p class="sub" id="pdt"></p></div><button type="button" id="wx" aria-label="Nächste Woche">›</button></div>
+  <div class="big" id="big"></div>
+  <h3>Pulszonen in dieser Woche</h3>
+  <p class="sub">Heller Balken geplant, oranger Balken tatsächlich (aus GPX-Dateien mit Puls).</p>
+  <div id="zones"></div>
+  <h3>Ganze Vorbereitung</h3>
+  <div class="big" id="tot"></div>
+  <h3>Fitness-Trend</h3>
+  <p class="sub">Deine Pace in Zone 2 (Puls 130–152) pro Woche. Höherer Balken heisst schneller bei gleichem Puls, also fitter.</p>
+  <div class="bars ft" id="ftb"></div><div class="axis" id="fta"></div>
+  <p id="fts" style="margin-top:12px"></p>
+</div></section>
+
+<style>
+.chart h2,.weeks h2,.ref h2,.dat h2{font-size:clamp(22px,4.5vw,28px);font-weight:600;letter-spacing:-.01em;margin-bottom:4px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--blue)}
+.key span:first-child::before{background:var(--blue2)}
+</style>
+<section class="chart band vp"><div class="wrap">
+  <h2 id="ch">Wochenkilometer und Long Runs</h2>
+  <p class="sub">Wochenkilometer ohne Fussball (hell) und längster Lauf (dunkel). Antippen öffnet die Woche.</p>
+  <div class="bars" id="bars"></div>
+  <div class="axis" id="axis"></div>
+  <div class="key"><span>Woche total</span><span>Long Run</span></div>
+</div></section>
+
+<style>
+.weeks{background:var(--blue2)}
+details{background:var(--bg);border-radius:6px;margin-bottom:8px;border:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px}
+summary::-webkit-details-marker{display:none}
+summary .n{font-weight:300;font-size:26px;width:2ch;text-align:center}
+summary .t{font-weight:600}
+summary .t small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+summary .km{font-weight:600;font-size:16px;white-space:nowrap}
+summary .km small{display:block;font-weight:600;font-size:13px;color:var(--acc);text-align:right}
+details.cur{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+details.done summary .n{color:var(--mute);text-decoration:line-through}
+.days{padding:0 16px 8px}
+.day{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:start;border-top:1px solid var(--line)}
+.day details{border:0;margin:0;border-radius:0;background:none}
+.day summary{grid-template-columns:3.2em minmax(0,1fr) 14px;padding:10px 0;min-height:44px;gap:10px}
+.day summary::after{content:"▾";color:var(--mute);font-size:14px}
+.day details[open] summary::after{content:"▴"}
+.day b{font-weight:600;color:var(--mute)}
+.day.hi b{color:var(--acc)}
+.day.rest span{color:var(--mute)}
+.day.done span{text-decoration:line-through;color:var(--mute)}
+.day input{width:24px;height:24px;margin:10px;accent-color:var(--acc)}
+.inf{margin:0 0 12px 3.2em;padding:10px 12px;background:var(--blue2);border-radius:4px;font-size:15px}
+.inf p{margin:0 0 6px}.inf p:last-child{margin:0}
+.inf strong{color:var(--acc);font-weight:600}
+.mvd{display:block;color:var(--mute);font-size:13px}
+.mvb{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--acc);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-weight:600}
+.mvb[hidden]{display:none}
+.mvb button{min-height:40px;padding:0 12px;border:1px solid #fff;background:none;color:#fff;border-radius:6px;font:inherit}
+body.moving .day summary{outline:1px dashed var(--acc);outline-offset:-1px}
+.act{display:block;color:var(--acc);font-weight:600;font-size:14px;margin-top:2px}
+.up{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 16px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+#upst{color:var(--mute);font-size:14px}
+.lnk{background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;font-size:14px;min-height:44px;cursor:pointer}
+.note{font-size:14px;color:var(--mute);padding:6px 0 10px}
+</style>
+<section class="weeks band vp"><div class="wrap">
+  <h2>17 Wochen</h2>
+  <p class="sub">Training antippen für Puls und Zweck. Haken setzen, wenn erledigt (wird nur auf diesem Gerät gespeichert).</p>
+  <div class="up"><label class="btn" for="csv">GPX-Lauf laden<input type="file" id="csv" multiple hidden></label><span id="upst"></span><button type="button" id="clr" class="lnk" hidden>Entfernen</button></div>
+  <div id="list"></div>
+</div></section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:24px}
+.pace{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pace b{font-weight:600}
+.pace em{font-style:normal;font-weight:600;color:var(--ink);white-space:nowrap}
+.pace small{grid-column:1/-1;color:var(--mute);font-size:14px}
+.ref h3{font-size:20px;margin:0 0 8px}
+.ref ul{margin:0;padding:0;list-style:none}
+.ref li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ref li span:last-child{color:var(--mute);white-space:nowrap}
+.tip{border-left:3px solid var(--acc);padding:4px 0 4px 16px;margin-top:28px}
+.tip b{display:block;font-size:18px}
+</style>
+<section class="ref band vp"><div class="wrap">
+  <h2>Paces & Kraft</h2>
+  <p class="sub">Für das Ziel Sub 3:30. Nach dem 10-km-Test am 28.02. anpassen.</p>
+  <div class="grid">
+    <div id="paces"></div>
+    <div>
+      <h3>Kraft A</h3><ul id="ka"></ul>
+      <h3 style="margin-top:20px">Kraft B</h3><ul id="kb"></ul>
+    </div>
+  </div>
+  <div class="tip"><b>10-km-Test am 28.02.</b>Unter 42:00 → Ziel 3:20 · 42–44 min → 3:30 · über 44 min → 3:35–3:40</div>
+</div></section>
+
+<style>
+.dat .row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.dat button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.dat textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#dst{color:var(--mute);font-size:14px}
+</style>
+<section class="dat band vp"><div class="wrap">
+  <h2>Daten sichern</h2>
+  <p class="sub">Häkchen, GPX-Läufe, Dehn-Tage und Verschiebungen sind nur auf diesem Gerät gespeichert. Kopiere sie als Text, zum Beispiel in eine Notiz, und füge sie auf einem anderen Gerät wieder ein.</p>
+  <div class="row"><button type="button" id="bk">Daten kopieren</button><button type="button" id="bi">Daten einfügen</button><button type="button" id="br">Verschiebungen zurücksetzen</button></div>
+  <textarea id="bt" hidden aria-label="Backup-Text"></textarea>
+  <div class="row" id="bir" hidden><button type="button" id="bgo">Einfügen bestätigen</button></div>
+  <p id="dst"></p>
+</div></section>
+
+<style>
+.dh h2{font-size:clamp(22px,4.5vw,28px);font-weight:600;letter-spacing:-.01em;margin:0}
+.dh h3{font-size:20px;margin:30px 0 4px}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.dots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:6px 0 22px;text-align:center;font-size:13px;color:var(--mute)}
+.dots i{display:block;height:10px;border-radius:5px;background:var(--blue2);margin-top:6px}
+.dots .y i{background:var(--acc)}.dots .t{color:var(--ink);font-weight:600}
+.tim{background:#0f1b25;color:#f3f5f7;border-radius:6px;padding:22px 20px;margin-bottom:14px}
+.tim small{color:#9fb0bf;font-size:14px}
+.tnow{font-size:clamp(24px,6vw,34px);font-weight:300;margin:6px 0 0;line-height:1.1}
+.tclock{font-size:clamp(56px,16vw,88px);font-weight:300;letter-spacing:-.03em;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.tsub{color:#c5d0d9;font-size:15px;min-height:1.5em}
+.tim .trk{background:rgba(255,255,255,.15)}
+.tim .row{display:flex;gap:10px;margin-top:16px;align-items:center}
+.gsv{flex:1;min-height:52px;border:0;border-radius:6px;background:#f3f5f7;color:#0f1b25;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.lnk2{min-height:52px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:none;color:#f3f5f7;font:inherit;font-weight:600;cursor:pointer}
+.lnk2[hidden]{display:none}
+.dl{list-style:none;padding:0;margin:0}
+.dl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dl li small{grid-column:1;color:var(--mute);font-size:14px}
+.dl li em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap;grid-row:1/3;grid-column:2;align-self:center}
+.dl li.on b{color:var(--acc)}
+</style>
+<section class="dh band vd"><div class="wrap">
+  <div class="gtop"><h2>Dehnen</h2><span class="sub" id="dwk" style="margin:0"></span></div>
+  <div class="dots" id="ddots"></div>
+  <div class="tim">
+    <small id="tstep"></small>
+    <div class="tnow" id="tname"></div>
+    <div class="tclock" id="tclock"></div>
+    <div class="tsub" id="tside"></div>
+    <div class="trk"><i id="tbar" style="width:0%"></i></div>
+    <div class="row"><button type="button" id="tgo" class="gsv">Start</button><button type="button" id="tskip" class="lnk2" hidden>Überspringen</button></div>
+  </div>
+  <button type="button" id="dtog" class="mv"></button>
+  <h3>Ablauf, 30 Minuten</h3>
+  <p class="sub">Bei „je Seite“ wechselt der Timer in der Hälfte mit einem Ton. Bildschirm während dem Dehnen anlassen.</p>
+  <ol class="dl" id="dlist"></ol>
+</div></section>
+<div class="mvb" id="mvb" hidden><span>Tippe auf den Tag, mit dem du tauschen willst</span><button type="button" id="mvx">Abbrechen</button></div>
+
+<nav class="tabs"><a href="#start" id="t-start">Start</a><a href="#plan" id="t-plan">Plan</a><a href="#dehnen" id="t-dehnen">Dehnen</a></nav>
+<script>
+{
+const W=[
+["2026-12-14","Grundlage",40,13,["Ruhetag + Kraft A","10 km mit Calebo, 5:25–5:35","Locker 8 km","Ruhetag + Kraft B","Locker 6 km + 5 Steigerungen","Ruhetag","Long Run 12–13 km locker"],""],
+["2026-12-21","Grundlage",42,14,["Ruhetag + Kraft A","10 km mit Calebo, zügig-locker","Locker 8 km","Kraft B (Heiligabend)","Ruhetag (Weihnachten)","Locker 8 km + 5 Steigerungen","Long Run 14 km locker"],""],
+["2026-12-28","Grundlage",45,16,["Locker 6 km + Kraft A","Mit Calebo: 10 km, darin 4×1 km @ 4:25 (2 min Trab)","Locker 8 km","Ruhetag + Kraft B","Ruhetag (Neujahr)","Locker 7 km + 5 Steigerungen","Long Run 16 km locker"],""],
+["2027-01-04","Aufbau",50,18,["Ruhetag + Kraft A","Mit Calebo: 12 km, darin 3×10 min @ Schwelle (2 min Trab)","Locker 8 km","Locker 6 km + Kraft B","Ruhetag","Locker 6 km + Steigerungen","Long Run 18 km locker"],""],
+["2027-01-11","Aufbau",46,20,["Ruhetag + Kraft A","Mit Calebo: 12 km, darin 6×1 km @ Intervall (90 s Trab)","Locker 8 km","Long Run 20 km locker (vor dem Abflug)","Reisetag nach Japan","Ruhetag (Jetlag)","Locker 6 km"],"Ab Fr 15.01. in Japan"],
+["2027-01-18","Erholung",32,12,["Locker 6 km","Ruhetag","Locker 8 km","Ruhetag","Locker 6 km + Steigerungen","Ruhetag","Locker 12 km"],"Japan: alles nach Gefühl. 2× Kraft mit Körpergewicht (Liegestütze, Klimmzüge, Plank)"],
+["2027-01-25","Erholung",34,14,["Locker 6 km","Ruhetag","Locker 8 km + Steigerungen","Ruhetag","Locker 6 km","Locker 14 km","Rückreise"],"Japan, Rückreise So 31.01."],
+["2027-02-01","Aufbau",44,18,["Locker 7 km mit Calebo + Kraft A","Fussball","12 km, darin 3×10 min @ Schwelle","Fussball","Ruhetag + Kraft B","Locker 7 km","Long Run 18 km locker"],"Fussball startet. Di + Do Fussball zählen als harte Einheiten, die Km hier sind ohne Fussball"],
+["2027-02-08","Aufbau",49,22,["Locker 8 km mit Calebo + Kraft A","Fussball","12 km, darin 2×15 min @ Schwelle (3 min Trab)","Fussball","Ruhetag + Kraft B","Locker 7 km + Steigerungen","Long Run 22 km, letzte 4 km @ MP"],"Long Runs: Verpflegung üben, 60–90 g Kohlenhydrate pro Stunde"],
+["2027-02-15","Aufbau",54,26,["Locker 8 km mit Calebo + Kraft A","Fussball","13 km, darin 3×12 min @ Schwelle","Fussball","Ruhetag + Kraft B","Locker 7 km + Steigerungen","Long Run 26 km locker"],""],
+["2027-02-22","Test",34,15,["Locker 7 km mit Calebo + Kraft A","Fussball (locker)","Locker 8 km + Steigerungen","Fussball (locker)","Ruhetag","Locker 4 km","10-km-Test: 3 km ein, 10 km voll, 2 km aus"],"Testzeit bestimmt das Marathonziel"],
+["2027-03-01","Spezifisch",57,30,["Locker 8 km mit Calebo + Kraft A","Fussball","12 km, darin 3×3 km @ MP (1 km Trab)","Fussball","Ruhetag + Kraft B","Locker 7 km + Steigerungen","Long Run 30 km locker"],"Verpflegung wie im Rennen"],
+["2027-03-08","Spezifisch",60,32,["Locker 8 km mit Calebo + Kraft A","Fussball","13 km, darin 4×2 km @ Schwelle (2 min Trab)","Fussball","Ruhetag + Kraft B","Locker 7 km","Long Run 32 km, km 20–28 @ MP"],""],
+["2027-03-15","Spitze",62,40,["Locker 6 km mit Calebo + Kraft A","Fussball (locker)","Locker 10 km","Fussball","Ruhetag (kein Kraft)","Locker 6 km","Long Run 38–40 km sehr locker (6:20–6:40)"],"Der grosse Lauf: langsam starten, alle 30 min ein Gel, Gehpausen an der Verpflegung erlaubt"],
+["2027-03-22","Erholung",36,22,["Ruhetag","Fussball (locker)","Locker 8 km + Steigerungen","Fussball","Ruhetag + Kraft B","Locker 6 km","Long Run 22 km, darin 8 km @ MP"],"Erholen vom 40er"],
+["2027-03-29","Tapering",42,18,["Locker 6 km mit Calebo + Kraft A (letzte schwere Einheit)","Fussball (nur locker)","12 km, darin 2×4 km @ MP","Fussball (nur locker)","Ruhetag","Locker 6 km + Steigerungen","Long Run 18 km, darin 6 km @ MP"],"Danach nur noch leichtes Core-Training"],
+["2027-04-05","Rennwoche",66,42.2,["Locker 6 km","Locker 6 km, kein Fussball","8 km, darin 3 km @ MP","Ruhetag, kein Fussball","Ruhetag","Locker 4 km + 3 Steigerungen","Zürich Marathon 42.2 km"],"Km inklusive Rennen"]
+];
+let SW=[];try{SW=JSON.parse(localStorage.getItem("mp-mv")||"[]")}catch(e){}
+const MVD=new Set();for(const [a,b] of SW){const A1=W[Math.floor(a/7)][4],B1=W[Math.floor(b/7)][4];const t=A1[a%7];A1[a%7]=B1[b%7];B1[b%7]=t;MVD.add(a);MVD.add(b)}
+const P=[["Locker","5:50–6:40","Puls 130–150 · darf sich leicht anfühlen"],["Long Run","5:50–6:30","Puls 130–150 · ausser markierten MP-Abschnitten"],["MP (Marathon-Pace)","4:55–5:00","Puls 162–172 · Renntempo, nach dem Test anpassen"],["Schwelle","4:35–4:45","Puls 172–182 · angenehm hart, etwa Halbmarathon-Tempo"],["Intervall","4:15–4:25","Puls 180–190 · 1-km-Wiederholungen, etwa 5-km-Tempo"],["Steigerungen","zügig","Puls egal · 20 s beschleunigen, locker ausrollen"]];
+const KA=[["Bankdrücken","3 × 6–8"],["Klimmzüge / Latzug","3 × 6–10"],["Schulterdrücken KH","3 × 8–10"],["Rudern KH","3 × 8–10 je Seite"],["Reverse Fly KH","3 × 12–15"]];
+const KB=[["Schrägbankdrücken KH","3 × 8–10"],["Rudern LH / Kabel","3 × 8–10"],["Dips / Liegestütze","3 × fast bis Versagen"],["Seitheben","3 × 12–15"],["Plank / Dead Bug","2–3 Runden"]];
+const PZ=x=>{const z=[0,0,0,0,0];const fb=/^Fussball/.test(x)?90:0;const r=km=>({km,z,fb});
+if(/^Ruhetag|^Reisetag|^Rückreise/.test(x))return r(0);
+if(/Marathon 42/.test(x)){z[2]=42.2*4.97;return r(42.2)}
+if(/10-km-Test/.test(x)){z[4]=44;z[1]=31;return r(15)}
+const m=x.match(/(\d+)(?:–(\d+))? km/);if(!m||fb)return r(0);
+const km=m[2]?(+m[1]+ +m[2])/2:+m[1];let f=0,q;
+if(q=x.match(/km (\d+)–(\d+) @ MP/)){const k=q[2]-q[1];z[2]+=k*4.97;f+=k}
+else if(q=x.match(/(\d+)×(\d+) km @ MP/)){const k=q[1]*q[2];z[2]+=k*4.97;f+=k}
+else if(q=x.match(/(\d+) km @ MP/)){z[2]+=q[1]*4.97;f+=+q[1]}
+if(q=x.match(/(\d+)×(\d+) min @ Schwelle/)){const t=q[1]*q[2];z[3]+=t;f+=t/4.67}
+else if(q=x.match(/(\d+)×(\d+) km @ Schwelle/)){const k=q[1]*q[2];z[3]+=k*4.67;f+=k}
+if(q=x.match(/(\d+)×1 km @ (Intervall|4:25)/)){z[4]+=q[1]*4.33;f+=+q[1]}
+if(/5:25|zügig-locker/.test(x))z[2]+=km*5.5;else z[1]+=Math.max(km-f,0)*6.2;
+return r(km)};
+const PD=W.map(w=>w[4].map(PZ));W.forEach((w,i)=>w[2]=Math.round(PD[i].reduce((s,p)=>s+p.km,0)));W.forEach((w,i)=>w[3]=Math.max(...PD[i].map(p=>p.km)));
+const DN=["Mo","Di","Mi","Do","Fr","Sa","So"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const pd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const start=pd(W[0][0]);const race=pd("2027-04-11");
+const dayIdx=Math.round((t0-start)/864e5);
+const fmt=d=>d.toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"numeric"});
+let done={};try{done=JSON.parse(localStorage.getItem("mp-done")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("mp-done",JSON.stringify(done))}catch(e){}};
+const get=i=>(i>=0&&i<W.length*7)?{w:W[Math.floor(i/7)],d:i%7}:null;
+const dl=Math.round((race-t0)/864e5);
+document.getElementById("days").textContent=Math.max(dl,0);
+const T=get(dayIdx),N=get(dayIdx+1);
+if(T){document.getElementById("today").textContent=T.w[4][T.d];document.getElementById("phase").textContent="Woche "+(Math.floor(dayIdx/7)+1)+" · "+T.w[1];document.getElementById("today-lbl").textContent="Heute, "+fmt(t0)}
+else{document.getElementById("today").textContent=dayIdx<0?"Start am Mo 14.12.":"Geschafft!";document.getElementById("phase").textContent=dayIdx<0?"Bald geht's los":"Nach dem Rennen"}
+if(N){document.getElementById("tom").textContent=N.w[4][N.d]}else{document.getElementById("tom").textContent="–"}
+const cw=dayIdx>=0?Math.min(Math.floor(dayIdx/7),W.length-1):0;
+const mx=70;
+document.getElementById("bars").innerHTML=W.map((w,i)=>`<div class="bar${i===cw?" on":""}${i===16?" race":""}" data-i="${i}" style="height:${w[2]/mx*100}%" title="Woche ${i+1}: ${w[2]} km"><i style="height:${w[3]/w[2]*100}%"></i></div>`).join("");
+document.getElementById("axis").innerHTML=W.map((w,i)=>`<span>${i+1}</span>`).join("");
+document.getElementById("ch").textContent=dayIdx<0?"Start am 14. Dezember":dayIdx>=W.length*7?"Plan abgeschlossen":`Woche ${cw+1} von ${W.length} · ${W[cw][1]}`;
+const Z={l:"130–150",mp:"162–172",s:"172–182",i:"180–190",z:"155–168"};
+const info=x=>{const r=[];const a=(h,w)=>r.push(`<p>${h?`<strong>Puls ${h}</strong> · `:""}${w}</p>`);
+if(/^Ruhetag|^Reisetag|^Rückreise/.test(x))a("","Erholung: Erst in der Pause passt sich der Körper ans Training an. Ein Spaziergang ist okay.");
+if(/Marathon 42/.test(x))a(Z.mp,"Renntag. Die ersten 10 km bewusst bremsen, bis km 30 im MP-Bereich bleiben, danach alles geben. Alle 30 min ein Gel.");
+else if(/Test/.test(x))a("180–195","Voll laufen. Zeigt deine aktuelle Form und bestimmt das Marathonziel.");
+else{
+if(/^Fussball/.test(x))a("bis 195","Zählt als harte Einheit: Sprints und hohe Pulsspitzen ersetzen die Intervalle.");
+if(/Long Run/.test(x))a(/38/.test(x)?"130–150, auch spät max. 155":Z.l+(/MP/.test(x)?" (lockerer Teil)":""),"Long Run: baut Ausdauer und Fettstoffwechsel auf und trainiert die Verpflegung, damit du ab km 30 nicht einbrichst.");
+else if(/5:25|zügig-locker/.test(x))a(Z.z,"Zügiger Dauerlauf: etwas schneller als locker. Verbessert die aerobe Leistung, ohne dich gross zu ermüden.");
+else if(/locker/i.test(x)&&!/^Fussball|^Ruhetag/.test(x))a(Z.l,"Lockerer Lauf: Grundlage und Erholung. Du solltest dabei problemlos reden können.");
+if(/MP/.test(x))a(Z.mp,"Abschnitte im Marathontempo: Gefühl für dein Renntempo"+(/Long Run/.test(x)?", auf müden Beinen wie im Rennen.":"."));
+if(/Schwelle/.test(x))a(Z.s+" in den Abschnitten","Schwelle: hebt deine Laktatschwelle, damit du ein höheres Tempo länger halten kannst. Trabpausen locker, unter 150.");
+if(/Intervall|4:25/.test(x))a(Z.i,"Intervalle: erhöhen die maximale Sauerstoffaufnahme (VO2max). Trabpausen locker.");
+if(/Steigerungen/.test(x))a("","Steigerungen: 20 s zügig, Puls egal. Halten die Beine spritzig und den Laufstil sauber.");
+if(/Kraft [AB]/.test(x))a("",x.match(/Kraft [AB]/)[0]+": hält Brust, Schultern und Rücken. Übungen ganz unten.");
+if(/Japan|Jetlag/.test(x))a("","Reise: Beine lockern, viel trinken, Jetlag zuerst auskurieren.");}
+return r.join("")||"<p>Nach Gefühl.</p>"};
+let A={};try{A=JSON.parse(localStorage.getItem("mp-act")||"{}")}catch(e){}
+let ST={};try{ST=JSON.parse(localStorage.getItem("mp-str")||"{}")}catch(e){}
+const stsave=()=>{try{localStorage.setItem("mp-str",JSON.stringify(ST))}catch(e){}};
+const lk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const dOf=n=>{const t=new Date(start);t.setDate(start.getDate()+n);return t};
+const pace=(s,km)=>{const p=s/km;return `${Math.floor(p/60)}:${String(Math.round(p%60)).padStart(2,"0")}`};
+const act=n=>(A[lk(dOf(n))]||[]).map(a=>{const m=Math.round(a[2]/60);const t=a[0]=="Run"&&a[1]>0?`${a[1].toFixed(1)} km · ${pace(a[2],a[1])} /km${a[3]?` · Ø Puls ${Math.round(a[3])}`:""}`:a[0]=="Weight Training"?`Krafttraining ${m} min`:`${a[0]} ${m} min`;return `<small class="act">✓ ${esc(t)}</small>`}).join("");
+const wk=i=>{if(i*7>dayIdx)return "";let s=0,f=0;for(let d=0;d<7;d++)for(const a of A[lk(dOf(i*7+d))]||[]){f=1;if(a[0]=="Run")s+=a[1]}return f?`<small>ist ${s.toFixed(0)} km</small>`:""};
+const zi=h=>h<130?0:h<152?1:h<172?2:h<182?3:4;
+const add=(k,e)=>{const L=A[k]=A[k]||[];if(!L.some(x=>x[0]==e[0]&&Math.abs(x[1]-e[1])<0.3))L.push(e)};
+const gpx=t=>{const x=new DOMParser().parseFromString(t,"application/xml");const P=[...x.getElementsByTagNameNS("*","trkpt")];if(P.length<2)return null;let d=0,s=0,hs=0,hn=0,p0=null;const zs=[0,0,0,0,0];let z2d=0,z2t=0;const R=Math.PI/180;for(const p of P){const la=+p.getAttribute("lat"),lo=+p.getAttribute("lon");const tm=p.getElementsByTagNameNS("*","time")[0];const t1=tm?new Date(tm.textContent):null;const hr=p.getElementsByTagNameNS("*","hr")[0];const hv=hr?+hr.textContent:0;if(hv){hs+=hv;hn++}if(p0){const a=Math.sin((la-p0[0])*R/2)**2+Math.cos(la*R)*Math.cos(p0[0]*R)*Math.sin((lo-p0[1])*R/2)**2;const m=12742e3*Math.asin(Math.sqrt(a));d+=m;if(t1&&p0[2]){const dt=(t1-p0[2])/1e3;if(dt>0&&dt<=30&&m/dt>0.5){s+=dt;if(hv)zs[zi(hv)]+=dt;if(hv>=130&&hv<152){z2d+=m;z2t+=dt}}}}p0=[la,lo,t1]}const f0=P[0].getElementsByTagNameNS("*","time")[0];if(!f0)return null;const st=new Date(f0.textContent);const ty=(x.getElementsByTagNameNS("*","type")[0]||{}).textContent||"";return [lk(st),[/rid|cycl|bik/i.test(ty)?"Ride":/soccer|football|fu(ss|ß)ball/i.test(ty)?"Fussball":"Run",d/1000,s,hn?hs/hn:0,zs,[z2d/1000,z2t]],st]};
+const render=()=>{document.getElementById("list").innerHTML=W.map((w,i)=>{const s=pd(w[0]);const e=new Date(s);e.setDate(s.getDate()+6);const all=w[4].every((x,d)=>done[i+"-"+d]);
+return `<details id="w${i}" class="${i===cw?"cur":""}${all?" done":""}"${i===cw?" open":""}><summary><span class="n">${i+1}</span><span class="t">${esc(w[1])}<small>${s.getDate()}.${s.getMonth()+1}. – ${e.getDate()}.${e.getMonth()+1}.</small></span><span class="km">${w[2]} km${wk(i)}</span></summary><div class="days">${w[4].map((x,d)=>{const k=i+"-"+d;const hi=i*7+d===dayIdx;const rest=/^Ruhetag|^Reisetag|^Rückreise/.test(x);return `<div class="day${hi?" hi":""}${rest?" rest":""}${done[k]?" done":""}"><details id="d${k}"><summary data-n="${i*7+d}"><b>${DN[d]}</b><span>${esc(x)}${MVD.has(i*7+d)?'<small class="mvd">↔ verschoben</small>':""}${act(i*7+d)}</span></summary><div class="inf">${info(x)}<button type="button" class="mv" data-n="${i*7+d}">Verschieben</button></div></details><input type="checkbox" id="c${k}" data-k="${k}"${done[k]?" checked":""} aria-label="${DN[d]} erledigt"></div>`}).join("")}${w[5]?`<div class="note">${esc(w[5])}</div>`:""}</div></details>`}).join("")};
+render();
+document.getElementById("list").addEventListener("change",ev=>{const k=ev.target.dataset.k;if(!k)return;const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);if(ev.target.checked)done[k]=1;else delete done[k];save();render();document.querySelectorAll("details").forEach(x=>x.open=open.includes(x.id));prog()});
+document.getElementById("bars").addEventListener("click",ev=>{const b=ev.target.closest(".bar");if(!b)return;const d=document.getElementById("w"+b.dataset.i);d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})});
+document.getElementById("paces").innerHTML=P.map(p=>`<div class="pace"><b>${p[0]}</b><em>${p[1]} /km</em><small>${p[2]}</small></div>`).join("").replace("zügig /km","zügig");
+const li=a=>a.map(x=>`<li><span>${x[0]}</span><span>${x[1]}</span></li>`).join("");
+document.getElementById("ka").innerHTML=li(KA);document.getElementById("kb").innerHTML=li(KB);
+const fm=m=>m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,"0")}`:`${Math.round(m)} min`;
+let sel=null;
+const prog=()=>{const D=Math.min(dayIdx,W.length*7-1);if(sel===null)sel=cw;const wi=sel,ww=W[wi];
+const s0=pd(ww[0]),e0=new Date(s0);e0.setDate(s0.getDate()+6);
+let wp=0,wa=0,la=0,tp=0,tok=0,pf=0,af=0;const lp=ww[3],pz=[0,0,0,0,0],az=[0,0,0,0,0];
+PD[wi].forEach((p,d)=>{const n=wi*7+d,L=A[lk(dOf(n))]||[];wp+=p.km;pf+=p.fb;p.z.forEach((v,j)=>pz[j]+=v);const pl=p.km||p.fb||/Kraft [AB]/.test(ww[4][d]);if(pl&&n<=D){tp++;if(L.length||done[wi+"-"+d])tok++}for(const a of L){if(a[0]=="Run"){wa+=a[1];la=Math.max(la,a[1]);if(a[4])a[4].forEach((v,j)=>az[j]+=v/60)}if(a[0]=="Fussball")af+=a[2]/60}});
+const bar=v=>`<div class="trk"><i style="width:${Math.min(v,1)*100}%"></i></div>`;
+document.getElementById("ph").textContent=`Woche ${wi+1}: ${wp?Math.round(wa/wp*100):0} % der Kilometer`;
+document.getElementById("pdt").textContent=`${ww[1]} · ${s0.getDate()}.${s0.getMonth()+1}. – ${e0.getDate()}.${e0.getMonth()+1}.${wi===cw?" · aktuelle Woche":""}`;
+document.getElementById("wp").disabled=wi===0;document.getElementById("wx").disabled=wi===W.length-1;
+let sd=0;for(let d=0;d<7;d++)if(ST[lk(dOf(wi*7+d))])sd++;
+document.getElementById("big").innerHTML=`<div><b>${wa.toFixed(1)} / ${wp} km</b>${bar(wp?wa/wp:0)}<span>gelaufen / geplant</span></div><div><b>${la.toFixed(1)} / ${lp} km</b>${bar(lp?la/lp:0)}<span>längster Lauf / geplanter Long Run</span></div><div><b>${tok} / ${tp}</b>${bar(tp?tok/tp:0)}<span>Trainings erfüllt (bis heute)</span></div><div><b>${sd} / 7</b>${bar(sd/7)}<span>Tage gedehnt</span></div>`;
+const ZN=[["Z1 Erholung","unter 130"],["Z2 Grundlage","130–152"],["Z3 Tempo / MP","152–172"],["Z4 Schwelle","172–182"],["Z5 Intervall","über 182"]];
+const rows=ZN.map((z,j)=>[z[0],"Puls "+z[1],pz[j],az[j]]).concat([["Fussball","Training",pf,af]]);const mz=Math.max(1,...rows.map(r=>Math.max(r[2],r[3])));
+document.getElementById("zones").innerHTML=rows.map(r=>`<div class="zr"><span>${r[0]}<small>${r[1]}</small></span><div class="zb"><i style="width:${r[2]/mz*100}%"></i><u style="width:${r[3]/mz*100}%"></u></div><em>${fm(r[3])} / ${fm(r[2])}</em></div>`).join("");
+let pk=0,ak=0,tk=0,wOk=0,wDone=0;
+W.forEach((w,i)=>{let a1=0,p1=0;PD[i].forEach((p,d)=>{const n=i*7+d;tk+=p.km;p1+=p.km;let r=0;for(const a of A[lk(dOf(n))]||[])if(a[0]=="Run")r+=a[1];a1+=r;if(n<=D){pk+=p.km;ak+=r}});if((i+1)*7-1<D){wDone++;if(a1>=p1*.9)wOk++}});
+const FT=W.map((w,i)=>{let fd=0,ft=0;for(let k=0;k<7;k++)for(const a of A[lk(dOf(i*7+k))]||[])if(a[0]=="Run"&&a[5]){fd+=a[5][0];ft+=a[5][1]}return ft>=600&&fd>0?ft/fd:0});
+const fv=FT.filter(x=>x),fmn=Math.min(...fv),fmx=Math.max(...fv);
+document.getElementById("ftb").innerHTML=FT.map((p,i)=>`<div class="bar" title="${p?`Woche ${i+1}: ${pace(p,1)} /km`:""}" style="height:${p?(fmx>fmn?30+70*(fmx-p)/(fmx-fmn):70):0}%"><i style="height:100%"></i></div>`).join("");
+document.getElementById("fta").innerHTML=W.map((w,i)=>`<span>${i+1}</span>`).join("");
+const fi=FT.findIndex(x=>x),fl=FT.length-1-[...FT].reverse().findIndex(x=>x);
+document.getElementById("fts").textContent=fv.length<2?"Noch zu wenig Daten. Sobald du in zwei Wochen GPX-Läufe mit Puls hochgeladen hast (mind. 10 min in Zone 2), siehst du hier deinen Trend.":`Woche ${fl+1}: ${pace(FT[fl],1)} /km in Zone 2. Im Vergleich zu Woche ${fi+1} (${pace(FT[fi],1)} /km) ${FT[fl]<FT[fi]?`${Math.round(FT[fi]-FT[fl])} s pro km schneller`:FT[fl]>FT[fi]?`${Math.round(FT[fl]-FT[fi])} s pro km langsamer`:"gleich schnell"}.`;
+document.getElementById("tot").innerHTML=`<div><b>${ak.toFixed(0)} / ${pk.toFixed(0)} km</b>${bar(pk?ak/pk:0)}<span>gelaufen / geplant bis heute</span></div><div><b>${ak.toFixed(0)} / ${tk.toFixed(0)} km</b>${bar(ak/tk)}<span>ganze Vorbereitung</span></div><div><b>${wOk} / ${wDone}</b><span>abgeschlossene Wochen mit mind. 90 % der Kilometer</span></div>`};
+document.getElementById("wp").addEventListener("click",()=>{sel=Math.max(0,sel-1);prog()});document.getElementById("wx").addEventListener("click",()=>{sel=Math.min(W.length-1,sel+1);prog()});
+const view=()=>{const h=location.hash.slice(1);const v=["plan","dehnen"].includes(h)?h:"start";document.body.dataset.v=v;for(const t of ["start","plan","dehnen"])document.getElementById("t-"+t).classList.toggle("on",v==t)};
+window.addEventListener("hashchange",()=>{view();scrollTo(0,0)});view();
+const st=()=>{const ks=Object.keys(A).sort();const n=Object.values(A).flat().filter(a=>a[0]=="Run").length;document.getElementById("upst").textContent=ks.length?`${n} Läufe im Plan · letzte Aktivität ${ks[ks.length-1].split("-").reverse().join(".")}`:"Nach jedem Lauf die GPX-Datei aus Strava laden";document.getElementById("clr").hidden=!ks.length;prog()};
+const rr=()=>{const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);render();document.querySelectorAll("details").forEach(x=>x.open=open.includes(x.id));st()};
+st();
+document.getElementById("csv").addEventListener("change",async ev=>{const fs=[...ev.target.files];if(!fs.length)return;let bad=0,out=0;const E=new Date(race);E.setDate(E.getDate()+1);for(const fl of fs){try{const tx=await fl.text();if(/<gpx/i.test(tx.slice(0,3000))){const g=gpx(tx);if(!g)bad++;else if(g[2]<start||g[2]>=E)out++;else add(g[0],g[1])}else bad++}catch(e){bad++}}try{localStorage.setItem("mp-act",JSON.stringify(A))}catch(e){}rr();const u=document.getElementById("upst");if(bad)u.textContent+=` · ${bad} Datei(en) nicht lesbar`;if(out)u.textContent+=` · ${out} Lauf/Läufe ausserhalb des Plans`;ev.target.value=""});
+document.getElementById("clr").addEventListener("click",()=>{A={};try{localStorage.removeItem("mp-act")}catch(e){}rr()});
+let mvF=null;const mvb=document.getElementById("mvb");const mvEnd=()=>{mvF=null;mvb.hidden=true;document.body.classList.remove("moving")};
+document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.closest(".mv");if(b){mvF=+b.dataset.n;mvb.hidden=false;document.body.classList.add("moving");return}if(mvF===null)return;const s=ev.target.closest("summary[data-n]");if(!s)return;ev.preventDefault();const to=+s.dataset.n;if(to===mvF){mvEnd();return}SW.push([mvF,to]);try{localStorage.setItem("mp-mv",JSON.stringify(SW))}catch(e){}location.reload()},true);
+document.getElementById("mvx").addEventListener("click",mvEnd);
+const dst=document.getElementById("dst"),bt=document.getElementById("bt");
+document.getElementById("br").hidden=!SW.length;
+document.getElementById("bk").addEventListener("click",async()=>{const s=JSON.stringify({v:1,done,act:A,mv:SW,str:ST});bt.value=s;try{await navigator.clipboard.writeText(s);bt.hidden=true;dst.textContent="Kopiert. Füge den Text zum Beispiel in eine Notiz ein."}catch(e){bt.hidden=false;bt.select();dst.textContent="Kopieren wurde blockiert: Markiere den Text oben und kopiere ihn selbst."}});
+document.getElementById("bi").addEventListener("click",()=>{bt.value="";bt.hidden=false;document.getElementById("bir").hidden=false;bt.focus();dst.textContent="Backup-Text einfügen und bestätigen."});
+document.getElementById("bgo").addEventListener("click",()=>{try{const o=JSON.parse(bt.value);if(!o||o.v!==1)throw 0;localStorage.setItem("mp-done",JSON.stringify(o.done||{}));localStorage.setItem("mp-act",JSON.stringify(o.act||{}));localStorage.setItem("mp-mv",JSON.stringify(o.mv||[]));localStorage.setItem("mp-str",JSON.stringify(o.str||{}));location.reload()}catch(e){dst.textContent="Das ist kein gültiger Backup-Text."}});
+document.getElementById("br").addEventListener("click",()=>{try{localStorage.removeItem("mp-mv")}catch(e){}location.reload()});
+const DR=[["Waden gestreckt","an der Wand, Ferse am Boden",60,1],["Soleus","wie Waden, Knie leicht gebeugt",60,1],["Hüftbeuger","Ausfallschritt, Becken nach vorn schieben",90,1],["Hintere Oberschenkel","liegend, Bein mit Band hochziehen",90,1],["Oberschenkel vorne","Couch-Stretch an Wand oder Sofa",90,1],["Adduktoren","Froschposition oder Schmetterling",120,0],["Gesäss","Taube, Oberkörper nach vorn",90,1],["Brustwirbelsäule","Open Book, seitlich liegend",60,1],["Brust und Schulter","Unterarm am Türrahmen",60,1],["Rücken und Lat","Kindhaltung, Arme weit nach vorn",120,0],["Hüfte 90/90","Beine im 90/90, langsam wechseln",120,0],["Faszienrolle","Waden und Oberschenkel, langsam rollen",240,0]];
+const TT=DR.map(d=>d[2]*(d[3]?2:1)),TOT=TT.reduce((a,b)=>a+b,0);
+let ti=-1,tl=0,tr=false,tEnd=0,tk=null,ac=null,tsd=0;
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+const beep=()=>{try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}};
+const tbtn=t=>document.getElementById("tgo").textContent=t;
+const tdraw=()=>{const nm=document.getElementById("tname"),cl=document.getElementById("tclock"),sd=document.getElementById("tside"),stp=document.getElementById("tstep"),br=document.getElementById("tbar");
+if(ti<0){nm.textContent="Bereit?";cl.textContent=mmss(TOT);sd.textContent="";stp.textContent=`30 min · ${DR.length} Übungen`;br.style.width="0%"}
+else if(ti>=DR.length){nm.textContent="Fertig, gut gemacht";cl.textContent="0:00";sd.textContent="Heute ist eingetragen.";stp.textContent="";br.style.width="100%"}
+else{const d=DR[ti];nm.textContent=d[0];cl.textContent=mmss(Math.max(0,Math.ceil(tl)));sd.textContent=d[1]+(d[3]?(tl>d[2]?" · linke Seite":" · rechte Seite"):"");stp.textContent=`Übung ${ti+1} von ${DR.length}`;br.style.width=(TT.slice(0,ti).reduce((a,b)=>a+b,0)+TT[ti]-tl)/TOT*100+"%"}
+document.querySelectorAll("#dlist li").forEach((li,i)=>li.classList.toggle("on",i===ti))};
+const drender=()=>{const mo=new Date(t0);mo.setDate(t0.getDate()-((t0.getDay()+6)%7));let n=0;document.getElementById("ddots").innerHTML=DN.map((x,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const y=!!ST[lk(d)];if(y)n++;return `<div class="${y?"y":""}${lk(d)===lk(t0)?" t":""}">${x}<i></i></div>`}).join("");document.getElementById("dwk").textContent=`${n} von 7 Tagen diese Woche`;document.getElementById("dtog").textContent=ST[lk(t0)]?"Heute erledigt ✓ (rückgängig machen)":"Heute als erledigt markieren"};
+const tfin=()=>{tr=false;clearInterval(tk);ti=DR.length;ST[lk(t0)]=1;stsave();drender();prog();tbtn("Nochmal");document.getElementById("tskip").hidden=true};
+const tnext=()=>{ti++;tsd=0;if(ti>=DR.length){beep();tfin();return}tl=TT[ti];tEnd=Date.now()+tl*1000};
+const ttick=()=>{if(!tr)return;tl=(tEnd-Date.now())/1000;const d=DR[ti];if(d[3]&&!tsd&&tl<=d[2]){tsd=1;beep()}if(tl<=0){beep();tnext()}tdraw()};
+document.getElementById("dlist").innerHTML=DR.map(d=>`<li><b>${d[0]}</b><small>${d[1]}</small><em>${d[3]?`je Seite ${d[2]} s`:mmss(d[2])+" min"}</em></li>`).join("");
+document.getElementById("tgo").addEventListener("click",()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume()}catch(e){}if(ti<0||ti>=DR.length){ti=0;tsd=0;tl=TT[0]}if(tr){tr=false;clearInterval(tk);tbtn("Weiter")}else{tr=true;tEnd=Date.now()+tl*1000;clearInterval(tk);tk=setInterval(ttick,250);tbtn("Pause");document.getElementById("tskip").hidden=false}tdraw()});
+document.getElementById("tskip").addEventListener("click",()=>{if(ti<0||ti>=DR.length)return;tnext();tdraw()});
+document.getElementById("dtog").addEventListener("click",()=>{const k=lk(t0);if(ST[k])delete ST[k];else ST[k]=1;stsave();drender();prog()});
+drender();tdraw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

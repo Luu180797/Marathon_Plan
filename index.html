@@ -153,7 +153,7 @@ body.moving .day summary{outline:1px dashed var(--acc);outline-offset:-1px}
 </style>
 <section class="weeks band vp"><div class="wrap">
   <h2>17 Wochen</h2>
-  <p class="sub">Training antippen für Puls und Zweck. Haken setzen, wenn erledigt (wird nur auf diesem Gerät gespeichert).</p>
+  <p class="sub">Training antippen für Puls und Zweck. Haken setzen, wenn erledigt.</p>
   <div class="up"><label class="btn" for="csv">GPX-Lauf laden<input type="file" id="csv" multiple hidden></label><span id="upst"></span><button type="button" id="clr" class="lnk" hidden>Entfernen</button></div>
   <div id="list"></div>
 </div></section>
@@ -188,11 +188,16 @@ body.moving .day summary{outline:1px dashed var(--acc);outline-offset:-1px}
 .dat .row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
 .dat button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
 .dat textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-#dst{color:var(--mute);font-size:14px}
+#dst,#sst{color:var(--mute);font-size:14px}
+.dat input{flex:1 1 240px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
 </style>
 <section class="dat band vp"><div class="wrap">
   <h2>Daten sichern</h2>
-  <p class="sub">Häkchen, GPX-Läufe, Dehn-Tage und Verschiebungen sind nur auf diesem Gerät gespeichert. Kopiere sie als Text, zum Beispiel in eine Notiz, und füge sie auf einem anderen Gerät wieder ein.</p>
+  <p class="sub">Häkchen, GPX-Läufe, Dehn-Tage und Verschiebungen werden in GitHub gespeichert (Datei data.json im Repo) und beim Öffnen auf jedem Gerät geladen. Zum Speichern braucht jedes Gerät einmalig einen GitHub-Token.</p>
+  <p id="sst"></p>
+  <div class="row"><input type="password" id="tok" placeholder="GitHub-Token (github_pat_…)" autocomplete="off" aria-label="GitHub-Token"><button type="button" id="tsv">Token speichern</button><button type="button" id="tdl" hidden>Token entfernen</button></div>
+  <p class="sub">Token erstellen: GitHub → Settings → Developer settings → Fine-grained tokens. Nur das Repo Marathon_Plan auswählen, Berechtigung „Contents: Read and write“. Der Token bleibt nur auf diesem Gerät.</p>
+  <p class="sub">Alternativ ohne GitHub: Daten als Text kopieren und auf einem anderen Gerät einfügen.</p>
   <div class="row"><button type="button" id="bk">Daten kopieren</button><button type="button" id="bi">Daten einfügen</button><button type="button" id="br">Verschiebungen zurücksetzen</button></div>
   <textarea id="bt" hidden aria-label="Backup-Text"></textarea>
   <div class="row" id="bir" hidden><button type="button" id="bgo">Einfügen bestätigen</button></div>
@@ -290,7 +295,7 @@ const start=pd(W[0][0]);const race=pd("2027-04-11");
 const dayIdx=Math.round((t0-start)/864e5);
 const fmt=d=>d.toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"numeric"});
 let done={};try{done=JSON.parse(localStorage.getItem("mp-done")||"{}")}catch(e){}
-const save=()=>{try{localStorage.setItem("mp-done",JSON.stringify(done))}catch(e){}};
+const save=()=>{try{localStorage.setItem("mp-done",JSON.stringify(done))}catch(e){}touch()};
 const get=i=>(i>=0&&i<W.length*7)?{w:W[Math.floor(i/7)],d:i%7}:null;
 const dl=Math.round((race-t0)/864e5);
 document.getElementById("days").textContent=Math.max(dl,0);
@@ -322,7 +327,7 @@ if(/Japan|Jetlag/.test(x))a("","Reise: Beine lockern, viel trinken, Jetlag zuers
 return r.join("")||"<p>Nach Gefühl.</p>"};
 let A={};try{A=JSON.parse(localStorage.getItem("mp-act")||"{}")}catch(e){}
 let ST={};try{ST=JSON.parse(localStorage.getItem("mp-str")||"{}")}catch(e){}
-const stsave=()=>{try{localStorage.setItem("mp-str",JSON.stringify(ST))}catch(e){}};
+const stsave=()=>{try{localStorage.setItem("mp-str",JSON.stringify(ST))}catch(e){}touch()};
 const lk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const dOf=n=>{const t=new Date(start);t.setDate(start.getDate()+n);return t};
 const pace=(s,km)=>{const p=s/km;return `${Math.floor(p/60)}:${String(Math.round(p%60)).padStart(2,"0")}`};
@@ -369,17 +374,17 @@ window.addEventListener("hashchange",()=>{view();scrollTo(0,0)});view();
 const st=()=>{const ks=Object.keys(A).sort();const n=Object.values(A).flat().filter(a=>a[0]=="Run").length;document.getElementById("upst").textContent=ks.length?`${n} Läufe im Plan · letzte Aktivität ${ks[ks.length-1].split("-").reverse().join(".")}`:"Nach jedem Lauf die GPX-Datei aus Strava laden";document.getElementById("clr").hidden=!ks.length;prog()};
 const rr=()=>{const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);render();document.querySelectorAll("details").forEach(x=>x.open=open.includes(x.id));st()};
 st();
-document.getElementById("csv").addEventListener("change",async ev=>{const fs=[...ev.target.files];if(!fs.length)return;let bad=0,out=0;const E=new Date(race);E.setDate(E.getDate()+1);for(const fl of fs){try{const tx=await fl.text();if(/<gpx/i.test(tx.slice(0,3000))){const g=gpx(tx);if(!g)bad++;else if(g[2]<start||g[2]>=E)out++;else add(g[0],g[1])}else bad++}catch(e){bad++}}try{localStorage.setItem("mp-act",JSON.stringify(A))}catch(e){}rr();const u=document.getElementById("upst");if(bad)u.textContent+=` · ${bad} Datei(en) nicht lesbar`;if(out)u.textContent+=` · ${out} Lauf/Läufe ausserhalb des Plans`;ev.target.value=""});
-document.getElementById("clr").addEventListener("click",()=>{A={};try{localStorage.removeItem("mp-act")}catch(e){}rr()});
+document.getElementById("csv").addEventListener("change",async ev=>{const fs=[...ev.target.files];if(!fs.length)return;let bad=0,out=0;const E=new Date(race);E.setDate(E.getDate()+1);for(const fl of fs){try{const tx=await fl.text();if(/<gpx/i.test(tx.slice(0,3000))){const g=gpx(tx);if(!g)bad++;else if(g[2]<start||g[2]>=E)out++;else add(g[0],g[1])}else bad++}catch(e){bad++}}try{localStorage.setItem("mp-act",JSON.stringify(A))}catch(e){}touch();rr();const u=document.getElementById("upst");if(bad)u.textContent+=` · ${bad} Datei(en) nicht lesbar`;if(out)u.textContent+=` · ${out} Lauf/Läufe ausserhalb des Plans`;ev.target.value=""});
+document.getElementById("clr").addEventListener("click",()=>{A={};try{localStorage.removeItem("mp-act")}catch(e){}touch();rr()});
 let mvF=null;const mvb=document.getElementById("mvb");const mvEnd=()=>{mvF=null;mvb.hidden=true;document.body.classList.remove("moving")};
-document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.closest(".mv");if(b){mvF=+b.dataset.n;mvb.hidden=false;document.body.classList.add("moving");return}if(mvF===null)return;const s=ev.target.closest("summary[data-n]");if(!s)return;ev.preventDefault();const to=+s.dataset.n;if(to===mvF){mvEnd();return}SW.push([mvF,to]);try{localStorage.setItem("mp-mv",JSON.stringify(SW))}catch(e){}location.reload()},true);
+document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.closest(".mv");if(b){mvF=+b.dataset.n;mvb.hidden=false;document.body.classList.add("moving");return}if(mvF===null)return;const s=ev.target.closest("summary[data-n]");if(!s)return;ev.preventDefault();const to=+s.dataset.n;if(to===mvF){mvEnd();return}SW.push([mvF,to]);try{localStorage.setItem("mp-mv",JSON.stringify(SW))}catch(e){}touch(1);location.reload()},true);
 document.getElementById("mvx").addEventListener("click",mvEnd);
 const dst=document.getElementById("dst"),bt=document.getElementById("bt");
 document.getElementById("br").hidden=!SW.length;
 document.getElementById("bk").addEventListener("click",async()=>{const s=JSON.stringify({v:1,done,act:A,mv:SW,str:ST});bt.value=s;try{await navigator.clipboard.writeText(s);bt.hidden=true;dst.textContent="Kopiert. Füge den Text zum Beispiel in eine Notiz ein."}catch(e){bt.hidden=false;bt.select();dst.textContent="Kopieren wurde blockiert: Markiere den Text oben und kopiere ihn selbst."}});
 document.getElementById("bi").addEventListener("click",()=>{bt.value="";bt.hidden=false;document.getElementById("bir").hidden=false;bt.focus();dst.textContent="Backup-Text einfügen und bestätigen."});
-document.getElementById("bgo").addEventListener("click",()=>{try{const o=JSON.parse(bt.value);if(!o||o.v!==1)throw 0;localStorage.setItem("mp-done",JSON.stringify(o.done||{}));localStorage.setItem("mp-act",JSON.stringify(o.act||{}));localStorage.setItem("mp-mv",JSON.stringify(o.mv||[]));localStorage.setItem("mp-str",JSON.stringify(o.str||{}));location.reload()}catch(e){dst.textContent="Das ist kein gültiger Backup-Text."}});
-document.getElementById("br").addEventListener("click",()=>{try{localStorage.removeItem("mp-mv")}catch(e){}location.reload()});
+document.getElementById("bgo").addEventListener("click",()=>{try{const o=JSON.parse(bt.value);if(!o||o.v!==1)throw 0;localStorage.setItem("mp-done",JSON.stringify(o.done||{}));localStorage.setItem("mp-act",JSON.stringify(o.act||{}));localStorage.setItem("mp-mv",JSON.stringify(o.mv||[]));localStorage.setItem("mp-str",JSON.stringify(o.str||{}));touch(1);location.reload()}catch(e){dst.textContent="Das ist kein gültiger Backup-Text."}});
+document.getElementById("br").addEventListener("click",()=>{try{localStorage.removeItem("mp-mv")}catch(e){}touch(1);location.reload()});
 const DR=[["Waden gestreckt","an der Wand, Ferse am Boden",60,1],["Soleus","wie Waden, Knie leicht gebeugt",60,1],["Hüftbeuger","Ausfallschritt, Becken nach vorn schieben",90,1],["Hintere Oberschenkel","liegend, Bein mit Band hochziehen",90,1],["Oberschenkel vorne","Couch-Stretch an Wand oder Sofa",90,1],["Adduktoren","Froschposition oder Schmetterling",120,0],["Gesäss","Taube, Oberkörper nach vorn",90,1],["Brustwirbelsäule","Open Book, seitlich liegend",60,1],["Brust und Schulter","Unterarm am Türrahmen",60,1],["Rücken und Lat","Kindhaltung, Arme weit nach vorn",120,0],["Hüfte 90/90","Beine im 90/90, langsam wechseln",120,0],["Faszienrolle","Waden und Oberschenkel, langsam rollen",240,0]];
 const TT=DR.map(d=>d[2]*(d[3]?2:1)),TOT=TT.reduce((a,b)=>a+b,0);
 let ti=-1,tl=0,tr=false,tEnd=0,tk=null,ac=null,tsd=0;
@@ -400,6 +405,24 @@ document.getElementById("tgo").addEventListener("click",()=>{try{ac=ac||new (win
 document.getElementById("tskip").addEventListener("click",()=>{if(ti<0||ti>=DR.length)return;tnext();tdraw()});
 document.getElementById("dtog").addEventListener("click",()=>{const k=lk(t0);if(ST[k])delete ST[k];else ST[k]=1;stsave();drender();prog()});
 drender();tdraw();
+const GH="https://api.github.com/repos/Luu180797/Marathon_Plan/contents/data.json";
+const sst=document.getElementById("sst"),tok=document.getElementById("tok");
+const tkn=()=>{try{return localStorage.getItem("mp-tok")||""}catch(e){return ""}};
+const lts=()=>+(localStorage.getItem("mp-ts")||0);
+const sset=t=>sst.textContent=t;
+let pT=null,pBusy=false,pAgain=false;
+function touch(noPush){try{localStorage.setItem("mp-ts",String(Date.now()))}catch(e){}if(!noPush&&tkn()){clearTimeout(pT);pT=setTimeout(push,2000);sset("Änderung wird gespeichert…")}}
+const state=()=>({v:1,ts:lts(),done:JSON.parse(localStorage.getItem("mp-done")||"{}"),act:JSON.parse(localStorage.getItem("mp-act")||"{}"),mv:JSON.parse(localStorage.getItem("mp-mv")||"[]"),str:JSON.parse(localStorage.getItem("mp-str")||"{}")});
+const hdr=()=>{const h={Accept:"application/vnd.github+json"};const t=tkn();if(t)h.Authorization="Bearer "+t;return h};
+const b64=s=>{const b=new TextEncoder().encode(s);let r="";for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(r)};
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+async function remote(){const r=await fetch(GH+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.status==404)return {sha:null,data:null};if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();return {sha:j.sha,data:JSON.parse(unb64(j.content))}}
+async function push(){if(!tkn())return;if(pBusy){pAgain=true;return}pBusy=true;try{for(let n=0;n<3;n++){const {sha}=await remote();const body={message:"Trainingsdaten aktualisiert",content:b64(JSON.stringify(state(),null,1)),branch:"main"};if(sha)body.sha=sha;const r=await fetch(GH,{method:"PUT",headers:hdr(),body:JSON.stringify(body)});if(r.ok){sset("In GitHub gespeichert · "+new Date().toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}));break}if(r.status==401||r.status==403){sset("GitHub lehnt den Token ab. Bitte Token prüfen (Contents: Read and write).");break}if(r.status!=409&&r.status!=422){sset("Speichern fehlgeschlagen (HTTP "+r.status+"). Daten bleiben auf diesem Gerät.");break}}}catch(e){sset("Offline: Daten bleiben auf diesem Gerät und werden beim nächsten Öffnen gespeichert.")}pBusy=false;if(pAgain){pAgain=false;push()}}
+async function pull(){sset("Lade Daten aus GitHub…");try{const {data}=await remote();const rt=data&&data.ts||0,l=lts();if(data&&rt>l){localStorage.setItem("mp-done",JSON.stringify(data.done||{}));localStorage.setItem("mp-act",JSON.stringify(data.act||{}));localStorage.setItem("mp-mv",JSON.stringify(data.mv||[]));localStorage.setItem("mp-str",JSON.stringify(data.str||{}));localStorage.setItem("mp-ts",String(rt));location.reload();return}if(l>rt&&tkn()){sset("Lokale Änderungen werden gespeichert…");push();return}sset(tkn()?"Mit GitHub synchronisiert.":"Daten aus GitHub geladen. Zum Speichern auf diesem Gerät einen Token eintragen.")}catch(e){sset("GitHub nicht erreichbar, zeige die Daten dieses Geräts.")}}
+const tui=()=>{const h=!!tkn();tok.hidden=h;document.getElementById("tsv").hidden=h;document.getElementById("tdl").hidden=!h};
+document.getElementById("tsv").addEventListener("click",()=>{const v=tok.value.trim();if(!v)return;try{localStorage.setItem("mp-tok",v)}catch(e){}tok.value="";tui();pull()});
+document.getElementById("tdl").addEventListener("click",()=>{try{localStorage.removeItem("mp-tok")}catch(e){}tui();sset("Token entfernt. Änderungen werden nur noch auf diesem Gerät gespeichert.")});
+tui();pull();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>

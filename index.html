@@ -63,6 +63,7 @@ body[data-v=plan] .chart{padding-top:max(24px,calc(env(safe-area-inset-top,0px) 
     <small id="today-lbl">Heute</small>
     <div class="now" id="today"></div>
     <span class="tag" id="phase"></span>
+    <span class="pc" id="tpc"></span>
     <div class="next"><span id="tom-lbl">Morgen</span><div id="tom"></div></div>
   </div>
 </div></section>
@@ -171,10 +172,14 @@ body.moving .day summary{outline:1px dashed var(--acc);outline-offset:-1px}
 .ref li span:last-child{color:var(--mute);white-space:nowrap}
 .tip{border-left:3px solid var(--acc);padding:4px 0 4px 16px;margin-top:28px}
 .tip b{display:block;font-size:18px}
+.tt{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:12px}.tt label{width:100%;font-size:14px;color:var(--mute)}
+.tt input{width:7em;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}.tt .mv{margin:0}
+.pace .chg{grid-column:1/-1;font-size:13px;color:var(--mute)}.pace .chg b{font-weight:600;color:var(--acc)}
+.bib .pc{display:block;margin-top:10px;font-size:15px;color:#dfe5ea}
 </style>
 <section class="ref band vp"><div class="wrap">
   <h2>Paces & Kraft</h2>
-  <p class="sub">Für das Ziel Sub 3:30. Nach dem 10-km-Test am 28.02. anpassen.</p>
+  <p class="sub" id="psub"></p>
   <div class="grid">
     <div id="paces"></div>
     <div>
@@ -182,7 +187,8 @@ body.moving .day summary{outline:1px dashed var(--acc);outline-offset:-1px}
       <h3 style="margin-top:20px">Kraft B</h3><ul id="kb"></ul>
     </div>
   </div>
-  <div class="tip"><b>10-km-Test am 28.02.</b>Unter 42:00 → Ziel 3:20 · 42–44 min → 3:30 · über 44 min → 3:35–3:40</div>
+  <div class="tip"><b>10-km-Test am 28.02.</b>Unter 42:00 → Ziel 3:20 · 42–44 min → 3:30 · über 44 min → 3:35–3:40
+    <div class="tt"><label for="t10">Deine Testzeit (mm:ss)</label><input id="t10" inputmode="numeric" placeholder="43:00" autocomplete="off"><button type="button" id="t10s" class="mv">Übernehmen</button></div><p class="sub" id="t10m" style="margin:6px 0 0"></p></div>
 </div></section>
 
 <style>
@@ -231,7 +237,6 @@ const W=[
 ];
 let SW=[];try{SW=JSON.parse(localStorage.getItem("mp-mv")||"[]")}catch(e){}
 const MVD=new Set();for(const [a,b] of SW){const A1=W[Math.floor(a/7)][4],B1=W[Math.floor(b/7)][4];const t=A1[a%7];A1[a%7]=B1[b%7];B1[b%7]=t;MVD.add(a);MVD.add(b)}
-const P=[["Locker","5:50–6:40","Puls 130–150 · darf sich leicht anfühlen"],["Long Run","5:50–6:30","Puls 130–150 · ausser markierten MP-Abschnitten"],["MP (Marathon-Pace)","4:55–5:00","Puls 162–172 · Renntempo, nach dem Test anpassen"],["Schwelle","4:35–4:45","Puls 172–182 · angenehm hart, etwa Halbmarathon-Tempo"],["Intervall","4:15–4:25","Puls 180–190 · 1-km-Wiederholungen, etwa 5-km-Tempo"],["Steigerungen","zügig","Puls egal · 20 s beschleunigen, locker ausrollen"]];
 const KA=[["Bankdrücken","3 × 6–8"],["Klimmzüge / Latzug","3 × 6–10"],["Schulterdrücken KH","3 × 8–10"],["Rudern KH","3 × 8–10 je Seite"],["Reverse Fly KH","3 × 12–15"]];
 const KB=[["Schrägbankdrücken KH","3 × 8–10"],["Rudern LH / Kabel","3 × 8–10"],["Dips / Liegestütze","3 × fast bis Versagen"],["Seitheben","3 × 12–15"],["Plank / Dead Bug","2–3 Runden"]];
 const PZ=x=>{const z=[0,0,0,0,0];const fb=/^Fussball/.test(x)?90:0;const r=km=>({km,z,fb});
@@ -271,18 +276,18 @@ document.getElementById("bars").innerHTML=W.map((w,i)=>`<div class="bar${i===cw?
 document.getElementById("axis").innerHTML=W.map((w,i)=>`<span>${i+1}</span>`).join("");
 document.getElementById("ch").textContent=dayIdx<0?"Start am 14. Dezember":dayIdx>=W.length*7?"Plan abgeschlossen":`Woche ${cw+1} von ${W.length} · ${W[cw][1]}`;
 const Z={l:"130–150",mp:"162–172",s:"172–182",i:"180–190",z:"155–168"};
-const info=x=>{const r=[];const a=(h,w)=>r.push(`<p>${h?`<strong>Puls ${h}</strong> · `:""}${w}</p>`);
+const info=(x,wi)=>{const r=[],c=pcs(wi);const a=(h,w,pc)=>r.push(`<p>${h?`<strong>Puls ${h}</strong>${pc?` · Pace ${pc} /km`:""} · `:""}${w}</p>`);
 if(/^Ruhetag|^Reisetag|^Rückreise/.test(x))a("","Erholung: Erst in der Pause passt sich der Körper ans Training an. Ein Spaziergang ist okay.");
-if(/Marathon 42/.test(x))a(Z.mp,"Renntag. Die ersten 10 km bewusst bremsen, bis km 30 im MP-Bereich bleiben, danach alles geben. Alle 30 min ein Gel.");
+if(/Marathon 42/.test(x))a(Z.mp,"Renntag. Die ersten 10 km bewusst bremsen, bis km 30 im MP-Bereich bleiben, danach alles geben. Alle 30 min ein Gel.",c.mp);
 else if(/Test/.test(x))a("180–195","Voll laufen. Zeigt deine aktuelle Form und bestimmt das Marathonziel.");
 else{
 if(/^Fussball/.test(x))a("bis 195","Zählt als harte Einheit: Sprints und hohe Pulsspitzen ersetzen die Intervalle.");
-if(/Long Run/.test(x))a(/38/.test(x)?"130–150, auch spät max. 155":Z.l+(/MP/.test(x)?" (lockerer Teil)":""),"Long Run: baut Ausdauer und Fettstoffwechsel auf und trainiert die Verpflegung, damit du ab km 30 nicht einbrichst.");
+if(/Long Run/.test(x))a(/38/.test(x)?"130–150, auch spät max. 155":Z.l+(/MP/.test(x)?" (lockerer Teil)":""),"Long Run: baut Ausdauer und Fettstoffwechsel auf und trainiert die Verpflegung, damit du ab km 30 nicht einbrichst.",c.lr);
 else if(/5:25|zügig-locker/.test(x))a(Z.z,"Zügiger Dauerlauf: etwas schneller als locker. Verbessert die aerobe Leistung, ohne dich gross zu ermüden.");
-else if(/locker/i.test(x)&&!/^Fussball|^Ruhetag/.test(x))a(Z.l,"Lockerer Lauf: Grundlage und Erholung. Du solltest dabei problemlos reden können.");
-if(/MP/.test(x))a(Z.mp,"Abschnitte im Marathontempo: Gefühl für dein Renntempo"+(/Long Run/.test(x)?", auf müden Beinen wie im Rennen.":"."));
-if(/Schwelle/.test(x))a(Z.s+" in den Abschnitten","Schwelle: hebt deine Laktatschwelle, damit du ein höheres Tempo länger halten kannst. Trabpausen locker, unter 150.");
-if(/Intervall|4:25/.test(x))a(Z.i,"Intervalle: erhöhen die maximale Sauerstoffaufnahme (VO2max). Trabpausen locker.");
+else if(/locker/i.test(x)&&!/^Fussball|^Ruhetag/.test(x))a(Z.l,"Lockerer Lauf: Grundlage und Erholung. Du solltest dabei problemlos reden können.",c.l);
+if(/MP/.test(x))a(Z.mp,"Abschnitte im Marathontempo: Gefühl für dein Renntempo"+(/Long Run/.test(x)?", auf müden Beinen wie im Rennen.":"."),c.mp);
+if(/Schwelle/.test(x))a(Z.s+" in den Abschnitten","Schwelle: hebt deine Laktatschwelle, damit du ein höheres Tempo länger halten kannst. Trabpausen locker, unter 150.",c.s);
+if(/Intervall|4:25/.test(x))a(Z.i,"Intervalle: erhöhen die maximale Sauerstoffaufnahme (VO2max). Trabpausen locker.",c.i);
 if(/Steigerungen/.test(x))a("","Steigerungen: 20 s zügig, Puls egal. Halten die Beine spritzig und den Laufstil sauber.");
 if(/Kraft [AB]/.test(x))a("",x.match(/Kraft [AB]/)[0]+": hält Brust, Schultern und Rücken. Übungen ganz unten.");
 if(/Japan|Jetlag/.test(x))a("","Reise: Beine lockern, viel trinken, Jetlag zuerst auskurieren.");}
@@ -296,14 +301,42 @@ const pace=(s,km)=>{const p=s/km;return `${Math.floor(p/60)}:${String(Math.round
 const act=n=>(A[lk(dOf(n))]||[]).map(a=>{const m=Math.round(a[2]/60);const t=a[0]=="Run"&&a[1]>0?`${a[1].toFixed(1)} km · ${pace(a[2],a[1])} /km${a[3]?` · Ø Puls ${Math.round(a[3])}`:""}`:a[0]=="Weight Training"?`Krafttraining ${m} min`:`${a[0]} ${m} min`;return `<small class="act">✓ ${esc(t)}</small>`}).join("");
 const wk=i=>{if(i*7>dayIdx)return "";let s=0,f=0;for(let d=0;d<7;d++)for(const a of A[lk(dOf(i*7+d))]||[]){f=1;if(a[0]=="Run")s+=a[1]}return f?`<small>ist ${s.toFixed(0)} km</small>`:""};
 const zi=h=>h<130?0:h<152?1:h<172?2:h<182?3:4;
-const add=(k,e)=>{const L=A[k]=A[k]||[];if(!L.some(x=>x[0]==e[0]&&Math.abs(x[1]-e[1])<0.3))L.push(e)};
-const gpx=t=>{const x=new DOMParser().parseFromString(t,"application/xml");const P=[...x.getElementsByTagNameNS("*","trkpt")];if(P.length<2)return null;let d=0,s=0,hs=0,hn=0,p0=null;const zs=[0,0,0,0,0];let z2d=0,z2t=0;const R=Math.PI/180;for(const p of P){const la=+p.getAttribute("lat"),lo=+p.getAttribute("lon");const tm=p.getElementsByTagNameNS("*","time")[0];const t1=tm?new Date(tm.textContent):null;const hr=p.getElementsByTagNameNS("*","hr")[0];const hv=hr?+hr.textContent:0;if(hv){hs+=hv;hn++}if(p0){const a=Math.sin((la-p0[0])*R/2)**2+Math.cos(la*R)*Math.cos(p0[0]*R)*Math.sin((lo-p0[1])*R/2)**2;const m=12742e3*Math.asin(Math.sqrt(a));d+=m;if(t1&&p0[2]){const dt=(t1-p0[2])/1e3;if(dt>0&&dt<=30&&m/dt>0.5){s+=dt;if(hv)zs[zi(hv)]+=dt;if(hv>=130&&hv<152){z2d+=m;z2t+=dt}}}}p0=[la,lo,t1]}const f0=P[0].getElementsByTagNameNS("*","time")[0];if(!f0)return null;const st=new Date(f0.textContent);const ty=(x.getElementsByTagNameNS("*","type")[0]||{}).textContent||"";return [lk(st),[/rid|cycl|bik/i.test(ty)?"Ride":/soccer|football|fu(ss|ß)ball/i.test(ty)?"Fussball":"Run",d/1000,s,hn?hs/hn:0,zs,[z2d/1000,z2t]],st]};
+const add=(k,e)=>{const L=A[k]=A[k]||[];const i=L.findIndex(x=>x[0]==e[0]&&Math.abs(x[1]-e[1])<0.3);if(i<0)L.push(e);else if(!L[i][6]&&e[6])L[i]=e};
+// Wochen-Paces aus Puls und Tempo der letzten 3 Wochen (Sekunden pro km, Mitte des Bereichs)
+const T10=()=>{const v=+(localStorage.getItem("mp-t10")||0);return v>0?v:0};
+const TW=10,PB={l:375,mp:297.5,s:280},ZB={l:[2,3,4,5],mp:[8,9],s:[10,11]},ZC={l:140,mp:167,s:177};
+const pool=w=>{const S=Array.from({length:15},()=>[0,0,new Set()]);for(let n=Math.max(0,w*7-14);n<=Math.min(w*7+6,dayIdx);n++){const k=lk(dOf(n));(A[k]||[]).forEach((a,j)=>{if(a[0]!="Run"||!a[6])return;a[6].forEach((b,i)=>{S[i][0]+=b[0];S[i][1]+=b[1];if(b[1]>=60)S[i][2].add(k+j)})})}return S};
+const est=(S,z)=>{let m=0,s=0;const r=new Set();for(const i of ZB[z]){m+=S[i][0];s+=S[i][1];S[i][2].forEach(x=>r.add(x))}if(s>=1200&&r.size>=2&&m>0)return [s/m*1000,1];
+let n=0,X=0,Y=0,XX=0,XY=0,hx=0,hn=999;for(let i=0;i<15;i++){const [mm,ss]=S[i];if(ss<120||mm<=0)continue;const x=122.5+5*i,y=ss/mm*1000;n+=ss;X+=ss*x;Y+=ss*y;XX+=ss*x*x;XY+=ss*x*y;hx=Math.max(hx,x);hn=Math.min(hn,x)}
+if(n<1800)return [0];const mx=X/n,my=Y/n,vx=XX/n-mx*mx;if(vx<16)return [0];const b=(XY/n-mx*my)/vx;if(b>=0||ZC[z]-hx>20||hn-ZC[z]>20)return [0];return [my+b*(ZC[z]-mx),3]};
+const calcPW=()=>{const t=T10(),out=[];let prev={...PB},src={l:0,mp:0,s:0};for(let w=0;w<W.length;w++){if(t&&w==TW+1){prev={...prev,mp:t*4.88/42.195,s:t/10+20};src={...src,mp:2,s:2}}const cur={...prev},cs={...src};if(w<=cw&&w*7<=dayIdx){const S=pool(w);for(const z of ["l","mp","s"]){const [e,k]=est(S,z);if(e>=210&&e<=480){cur[z]=Math.min(prev[z]+5,Math.max(prev[z]-5,e));cs[z]=k}}}out.push({v:cur,src:cs});prev=cur;src=cs}return out};
+let PW=calcPW();
+const ms=x=>{x=Math.round(x/5)*5;return `${Math.floor(x/60)}:${String(x%60).padStart(2,"0")}`};
+const pcs=w=>{const v=PW[Math.max(0,Math.min(w,W.length-1))].v;return {l:`${ms(v.l-25)}–${ms(v.l+25)}`,lr:`${ms(v.l-25)}–${ms(v.l+15)}`,mp:`${ms(v.mp-2.5)}–${ms(v.mp+2.5)}`,s:`${ms(v.s-5)}–${ms(v.s+5)}`,i:`${ms(v.s-25)}–${ms(v.s-15)}`}};
+const tpace=(x,w)=>{const c=pcs(w),r=[];if(/^Ruhetag|^Reisetag|^Rückreise|^Fussball|Test/.test(x))return "";if(/Marathon 42/.test(x))return "MP "+c.mp+" /km";const run=/\d km/.test(x);const q=/MP|Schwelle|Intervall|4:25/.test(x);if(/Long Run/.test(x))r.push((q?"Rest ":"Long Run ")+c.lr);else if(/locker/i.test(x))r.push("Locker "+c.l);else if(run&&q&&!/5:25/.test(x))r.push("Rest locker "+c.l);if(/MP/.test(x))r.push("MP "+c.mp);if(/Schwelle/.test(x))r.push("Schwelle "+c.s);if(/Intervall|4:25/.test(x))r.push("Intervall "+c.i);return r.length?r.join(" · ")+" /km":""};
+const gcost=g=>(155.4*g**5-30.4*g**4-43.3*g**3+46.3*g**2+19.5*g+3.6)/3.6;
+const gpx=t=>{const x=new DOMParser().parseFromString(t,"application/xml");const P=[...x.getElementsByTagNameNS("*","trkpt")];if(P.length<2)return null;const R=Math.PI/180;
+const pt=P.map(p=>{const tm=p.getElementsByTagNameNS("*","time")[0],hr=p.getElementsByTagNameNS("*","hr")[0],el=p.getElementsByTagNameNS("*","ele")[0];return {la:+p.getAttribute("lat"),lo:+p.getAttribute("lon"),t:tm?new Date(tm.textContent):null,h:hr?+hr.textContent:0,e:el?+el.textContent:NaN}});
+const D=[0];for(let i=1;i<pt.length;i++){const p=pt[i],q=pt[i-1];const a=Math.sin((p.la-q.la)*R/2)**2+Math.cos(p.la*R)*Math.cos(q.la*R)*Math.sin((p.lo-q.lo)*R/2)**2;D.push(D[i-1]+12742e3*Math.asin(Math.sqrt(a)))}
+const G=new Array(pt.length).fill(0);if(pt.every(p=>!isNaN(p.e))){let j=0,k=0;for(let i=0;i<pt.length;i++){while(D[i]-D[j]>50)j++;if(k<i)k=i;while(k+1<pt.length&&D[k+1]-D[i]<=50)k++;const sp=D[k]-D[j];if(sp>=30)G[i]=Math.max(-.15,Math.min(.15,(pt[k].e-pt[j].e)/sp))}}
+let d=0,s=0,hs=0,hn=0;const zs=[0,0,0,0,0];let z2d=0,z2t=0;const HB=Array.from({length:15},()=>[0,0]);
+for(let i=0;i<pt.length;i++){const p=pt[i];if(p.h){hs+=p.h;hn++}if(!i)continue;const q=pt[i-1];const m=D[i]-D[i-1];d+=m;if(p.t&&q.t){const dt=(p.t-q.t)/1e3;if(dt>0&&dt<=30&&m/dt>0.5){s+=dt;if(p.h)zs[zi(p.h)]+=dt;if(p.h>=130&&p.h<152){z2d+=m;z2t+=dt}if(s>600&&m/dt>1.8&&p.h>=120&&p.h<195){const b=HB[Math.floor((p.h-120)/5)];b[0]+=m*gcost((G[i]+G[i-1])/2);b[1]+=dt}}}}
+if(!pt[0].t)return null;const st=pt[0].t;const ty=(x.getElementsByTagNameNS("*","type")[0]||{}).textContent||"";return [lk(st),[/rid|cycl|bik/i.test(ty)?"Ride":/soccer|football|fu(ss|ß)ball/i.test(ty)?"Fussball":"Run",d/1000,s,hn?hs/hn:0,zs,[z2d/1000,z2t],HB.map(b=>[Math.round(b[0]),Math.round(b[1])])],st]};
 const render=()=>{document.getElementById("list").innerHTML=W.map((w,i)=>{const s=pd(w[0]);const e=new Date(s);e.setDate(s.getDate()+6);const all=w[4].every((x,d)=>done[i+"-"+d]);
-return `<details id="w${i}" class="${i===cw?"cur":""}${all?" done":""}"${i===cw?" open":""}><summary><span class="n">${i+1}</span><span class="t">${esc(w[1])}<small>${s.getDate()}.${s.getMonth()+1}. – ${e.getDate()}.${e.getMonth()+1}.</small></span><span class="km">${w[2]} km${wk(i)}</span></summary><div class="days">${w[4].map((x,d)=>{const k=i+"-"+d;const hi=i*7+d===dayIdx;const rest=/^Ruhetag|^Reisetag|^Rückreise/.test(x);return `<div class="day${hi?" hi":""}${rest?" rest":""}${done[k]?" done":""}"><details id="d${k}"><summary data-n="${i*7+d}"><b>${DN[d]}</b><span>${esc(x)}${MVD.has(i*7+d)?'<small class="mvd">↔ verschoben</small>':""}${act(i*7+d)}</span></summary><div class="inf">${info(x)}<button type="button" class="mv" data-n="${i*7+d}">Verschieben</button></div></details><input type="checkbox" id="c${k}" data-k="${k}"${done[k]?" checked":""} aria-label="${DN[d]} erledigt"></div>`}).join("")}${w[5]?`<div class="note">${esc(w[5])}</div>`:""}</div></details>`}).join("")};
+return `<details id="w${i}" class="${i===cw?"cur":""}${all?" done":""}"${i===cw?" open":""}><summary><span class="n">${i+1}</span><span class="t">${esc(w[1])}<small>${s.getDate()}.${s.getMonth()+1}. – ${e.getDate()}.${e.getMonth()+1}.</small></span><span class="km">${w[2]} km${wk(i)}</span></summary><div class="days">${w[4].map((x,d)=>{const k=i+"-"+d;const hi=i*7+d===dayIdx;const rest=/^Ruhetag|^Reisetag|^Rückreise/.test(x);return `<div class="day${hi?" hi":""}${rest?" rest":""}${done[k]?" done":""}"><details id="d${k}"><summary data-n="${i*7+d}"><b>${DN[d]}</b><span>${esc(x)}${MVD.has(i*7+d)?'<small class="mvd">↔ verschoben</small>':""}${act(i*7+d)}</span></summary><div class="inf">${info(x,i)}<button type="button" class="mv" data-n="${i*7+d}">Verschieben</button></div></details><input type="checkbox" id="c${k}" data-k="${k}"${done[k]?" checked":""} aria-label="${DN[d]} erledigt"></div>`}).join("")}${w[5]?`<div class="note">${esc(w[5])}</div>`:""}</div></details>`}).join("")};
 render();
 document.getElementById("list").addEventListener("change",ev=>{const k=ev.target.dataset.k;if(!k)return;const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);if(ev.target.checked)done[k]=1;else delete done[k];save();render();document.querySelectorAll("details").forEach(x=>x.open=open.includes(x.id));prog()});
 document.getElementById("bars").addEventListener("click",ev=>{const b=ev.target.closest(".bar");if(!b)return;const d=document.getElementById("w"+b.dataset.i);d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})});
-document.getElementById("paces").innerHTML=P.map(p=>`<div class="pace"><b>${p[0]}</b><em>${p[1]} /km</em><small>${p[2]}</small></div>`).join("").replace("zügig /km","zügig");
+const PN=[["l","l","Locker","Puls 130–150 · darf sich leicht anfühlen"],["lr","l","Long Run","Puls 130–150 · ausser markierten MP-Abschnitten"],["mp","mp","MP (Marathon-Pace)","Puls 162–172 · Renntempo"],["s","s","Schwelle","Puls 172–182 · angenehm hart, etwa Halbmarathon-Tempo"],["i","s","Intervall","Puls 180–190 · 1-km-Wiederholungen, etwa 5-km-Tempo"]];
+const SRC=["Plan · noch zu wenig Läufe in diesem Pulsbereich","aus deinen Läufen","aus dem 10-km-Test","geschätzt: noch wenig Läufe in diesem Pulsbereich, abgeleitet aus deinem Puls-Tempo-Verhältnis"];
+const hms=x=>`${Math.floor(x/3600)}:${String(Math.floor(x%3600/60)).padStart(2,"0")}:${String(Math.round(x%60)).padStart(2,"0")}`;
+const rpace=()=>{const w=cw,c=pcs(w),cur=PW[w],pv=w?PW[w-1]:null;
+document.getElementById("psub").textContent=`Stand Woche ${w+1}. Die Paces passen sich jede Woche an deine Läufe der letzten 3 Wochen an: welche Pace du bei welchem Puls läufst, Steigungen herausgerechnet. Höchstens 5 s pro km und Woche.`;
+document.getElementById("paces").innerHTML=PN.map(([k,b,n,h])=>{const d=pv?Math.round(cur.v[b]-pv.v[b]):0;const ch=d<=-1?`<b>${-d} s schneller</b> als letzte Woche · `:d>=1?`<b>${d} s langsamer</b> als letzte Woche · `:"";return `<div class="pace"><b>${n}</b><em>${c[k]} /km</em><small>${h}</small><span class="chg">${ch}${SRC[cur.src[b]]}</span></div>`}).join("")+`<div class="pace"><b>Steigerungen</b><em>zügig</em><small>Puls egal · 20 s beschleunigen, locker ausrollen</small></div>`;
+const t=T10();document.getElementById("t10m").textContent=t?`Testzeit ${Math.floor(t/60)}:${String(t%60).padStart(2,"0")} → Zielzeit ca. ${hms(t*4.88)}, MP ca. ${Math.floor(t*4.88/42.195/60)}:${String(Math.round(t*4.88/42.195%60)).padStart(2,"0")} /km. Gilt ab Woche ${TW+2}, danach passen deine Läufe es weiter an.`:"";if(t)document.getElementById("t10").placeholder=`${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`;
+const tp=document.getElementById("tpc");if(tp)tp.textContent=T?tpace(T.w[4][T.d],Math.floor(dayIdx/7)):""};
+rpace();
+document.getElementById("t10s").addEventListener("click",()=>{const v=document.getElementById("t10").value.trim();const m=v.match(/^(\d{1,2})[:.](\d{2})$/);const t=m?+m[1]*60+ +m[2]:0;if(v&&(!m||t<1800||t>4200)){document.getElementById("t10m").textContent="Bitte als mm:ss eingeben, zum Beispiel 43:10.";return}try{if(t)localStorage.setItem("mp-t10",String(t));else localStorage.removeItem("mp-t10")}catch(e){}document.getElementById("t10").value="";touch();rr()});
 const li=a=>a.map(x=>`<li><span>${x[0]}</span><span>${x[1]}</span></li>`).join("");
 document.getElementById("ka").innerHTML=li(KA);document.getElementById("kb").innerHTML=li(KB);
 const fm=m=>m>=60?`${Math.floor(m/60)} h ${String(Math.round(m%60)).padStart(2,"0")}`:`${Math.round(m)} min`;
@@ -333,7 +366,7 @@ document.getElementById("wp").addEventListener("click",()=>{sel=Math.max(0,sel-1
 const view=()=>{const h=location.hash.slice(1);const v=h=="plan"?h:"start";document.body.dataset.v=v;for(const t of ["start","plan"])document.getElementById("t-"+t).classList.toggle("on",v==t)};
 window.addEventListener("hashchange",()=>{view();scrollTo(0,0)});view();
 const st=()=>{const ks=Object.keys(A).sort();const n=Object.values(A).flat().filter(a=>a[0]=="Run").length;document.getElementById("upst").textContent=ks.length?`${n} Läufe im Plan · letzte Aktivität ${ks[ks.length-1].split("-").reverse().join(".")}`:"Nach jedem Lauf die GPX-Datei aus Strava laden";document.getElementById("clr").hidden=!ks.length;prog()};
-const rr=()=>{const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);render();document.querySelectorAll("details").forEach(x=>x.open=open.includes(x.id));st()};
+const rr=()=>{PW=calcPW();rpace();const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);render();document.querySelectorAll("details").forEach(x=>x.open=open.includes(x.id));st()};
 st();
 document.getElementById("csv").addEventListener("change",async ev=>{const fs=[...ev.target.files];if(!fs.length)return;let bad=0,out=0;const E=new Date(race);E.setDate(E.getDate()+1);for(const fl of fs){try{const tx=await fl.text();if(/<gpx/i.test(tx.slice(0,3000))){const g=gpx(tx);if(!g)bad++;else if(g[2]<start||g[2]>=E)out++;else add(g[0],g[1])}else bad++}catch(e){bad++}}try{localStorage.setItem("mp-act",JSON.stringify(A))}catch(e){}touch();rr();const u=document.getElementById("upst");if(bad)u.textContent+=` · ${bad} Datei(en) nicht lesbar`;if(out)u.textContent+=` · ${out} Lauf/Läufe ausserhalb des Plans`;ev.target.value=""});
 document.getElementById("clr").addEventListener("click",()=>{A={};try{localStorage.removeItem("mp-act")}catch(e){}touch();rr()});
@@ -342,9 +375,9 @@ document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.
 document.getElementById("mvx").addEventListener("click",mvEnd);
 const dst=document.getElementById("dst"),bt=document.getElementById("bt");
 document.getElementById("br").hidden=!SW.length;
-document.getElementById("bk").addEventListener("click",async()=>{const s=JSON.stringify({v:1,done,act:A,mv:SW,str:ST});bt.value=s;try{await navigator.clipboard.writeText(s);bt.hidden=true;dst.textContent="Kopiert. Füge den Text zum Beispiel in eine Notiz ein."}catch(e){bt.hidden=false;bt.select();dst.textContent="Kopieren wurde blockiert: Markiere den Text oben und kopiere ihn selbst."}});
+document.getElementById("bk").addEventListener("click",async()=>{const s=JSON.stringify({v:1,done,act:A,mv:SW,str:ST,t10:T10()});bt.value=s;try{await navigator.clipboard.writeText(s);bt.hidden=true;dst.textContent="Kopiert. Füge den Text zum Beispiel in eine Notiz ein."}catch(e){bt.hidden=false;bt.select();dst.textContent="Kopieren wurde blockiert: Markiere den Text oben und kopiere ihn selbst."}});
 document.getElementById("bi").addEventListener("click",()=>{bt.value="";bt.hidden=false;document.getElementById("bir").hidden=false;bt.focus();dst.textContent="Backup-Text einfügen und bestätigen."});
-document.getElementById("bgo").addEventListener("click",()=>{try{const o=JSON.parse(bt.value);if(!o||o.v!==1)throw 0;localStorage.setItem("mp-done",JSON.stringify(o.done||{}));localStorage.setItem("mp-act",JSON.stringify(o.act||{}));localStorage.setItem("mp-mv",JSON.stringify(o.mv||[]));localStorage.setItem("mp-str",JSON.stringify(o.str||{}));touch(1);location.reload()}catch(e){dst.textContent="Das ist kein gültiger Backup-Text."}});
+document.getElementById("bgo").addEventListener("click",()=>{try{const o=JSON.parse(bt.value);if(!o||o.v!==1)throw 0;localStorage.setItem("mp-done",JSON.stringify(o.done||{}));localStorage.setItem("mp-act",JSON.stringify(o.act||{}));localStorage.setItem("mp-mv",JSON.stringify(o.mv||[]));localStorage.setItem("mp-str",JSON.stringify(o.str||{}));if(o.t10)localStorage.setItem("mp-t10",String(o.t10));touch(1);location.reload()}catch(e){dst.textContent="Das ist kein gültiger Backup-Text."}});
 document.getElementById("br").addEventListener("click",()=>{try{localStorage.removeItem("mp-mv")}catch(e){}touch(1);location.reload()});
 
 const GH="https://api.github.com/repos/Luu180797/Marathon_Plan/contents/data.json";
@@ -354,13 +387,13 @@ const lts=()=>+(localStorage.getItem("mp-ts")||0);
 const sset=t=>sst.textContent=t;
 let pT=null,pBusy=false,pAgain=false;
 function touch(noPush){try{localStorage.setItem("mp-ts",String(Date.now()))}catch(e){}if(!noPush&&tkn()){clearTimeout(pT);pT=setTimeout(push,2000);sset("Änderung wird gespeichert…")}}
-const state=()=>({v:1,ts:lts(),done:JSON.parse(localStorage.getItem("mp-done")||"{}"),act:JSON.parse(localStorage.getItem("mp-act")||"{}"),mv:JSON.parse(localStorage.getItem("mp-mv")||"[]"),str:JSON.parse(localStorage.getItem("mp-str")||"{}")});
+const state=()=>({v:1,ts:lts(),done:JSON.parse(localStorage.getItem("mp-done")||"{}"),act:JSON.parse(localStorage.getItem("mp-act")||"{}"),mv:JSON.parse(localStorage.getItem("mp-mv")||"[]"),str:JSON.parse(localStorage.getItem("mp-str")||"{}"),t10:+(localStorage.getItem("mp-t10")||0)});
 const hdr=()=>{const h={Accept:"application/vnd.github+json"};const t=tkn();if(t)h.Authorization="Bearer "+t;return h};
 const b64=s=>{const b=new TextEncoder().encode(s);let r="";for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(r)};
 const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
 async function remote(){const r=await fetch(GH+"?ref=main&t="+Date.now(),{headers:hdr(),cache:"no-store"});if(r.status==404)return {sha:null,data:null};if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();return {sha:j.sha,data:JSON.parse(unb64(j.content))}}
 async function push(){if(!tkn())return;if(pBusy){pAgain=true;return}pBusy=true;try{for(let n=0;n<3;n++){const {sha}=await remote();const body={message:"Trainingsdaten aktualisiert",content:b64(JSON.stringify(state(),null,1)),branch:"main"};if(sha)body.sha=sha;const r=await fetch(GH,{method:"PUT",headers:hdr(),body:JSON.stringify(body)});if(r.ok){sset("In GitHub gespeichert · "+new Date().toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"}));break}if(r.status==401||r.status==403){sset("GitHub lehnt den Token ab. Bitte Token prüfen (Contents: Read and write).");break}if(r.status!=409&&r.status!=422){sset("Speichern fehlgeschlagen (HTTP "+r.status+"). Daten bleiben auf diesem Gerät.");break}}}catch(e){sset("Offline: Daten bleiben auf diesem Gerät und werden beim nächsten Öffnen gespeichert.")}pBusy=false;if(pAgain){pAgain=false;push()}}
-async function pull(){sset("Lade Daten aus GitHub…");const first=!localStorage.getItem("mp-ts");const loc=state();const has=Object.keys(loc.done).length||Object.keys(loc.act).length||loc.mv.length||Object.keys(loc.str).length;if(first&&has)localStorage.setItem("mp-ts","1");try{const {data}=await remote();const rt=data&&data.ts||0,l=lts();if(data&&rt>l){let ra=data.act||{},rd=data.done||{},rs=data.str||{},mix=false;if(first&&has){ra=JSON.parse(JSON.stringify(ra));for(const k in loc.act)for(const e of loc.act[k]){const L=ra[k]=ra[k]||[];if(!L.some(x=>x[0]==e[0]&&Math.abs(x[1]-e[1])<0.3)){L.push(e);mix=true}}for(const k in loc.done)if(!rd[k]){rd={...rd,[k]:loc.done[k]};mix=true}for(const k in loc.str)if(!rs[k]){rs={...rs,[k]:loc.str[k]};mix=true}}localStorage.setItem("mp-done",JSON.stringify(rd));localStorage.setItem("mp-act",JSON.stringify(ra));localStorage.setItem("mp-mv",JSON.stringify(data.mv||[]));localStorage.setItem("mp-str",JSON.stringify(rs));localStorage.setItem("mp-ts",String(mix?Date.now():rt));location.reload();return}if(l>rt&&tkn()){sset("Lokale Änderungen werden gespeichert…");push();return}sset(tkn()?"Mit GitHub synchronisiert.":"Daten aus GitHub geladen. Zum Speichern auf diesem Gerät einen Token eintragen.")}catch(e){sset("GitHub nicht erreichbar, zeige die Daten dieses Geräts.")}}
+async function pull(){sset("Lade Daten aus GitHub…");const first=!localStorage.getItem("mp-ts");const loc=state();const has=Object.keys(loc.done).length||Object.keys(loc.act).length||loc.mv.length||Object.keys(loc.str).length;if(first&&has)localStorage.setItem("mp-ts","1");try{const {data}=await remote();const rt=data&&data.ts||0,l=lts();if(data&&rt>l){let ra=data.act||{},rd=data.done||{},rs=data.str||{},mix=false;if(first&&has){ra=JSON.parse(JSON.stringify(ra));for(const k in loc.act)for(const e of loc.act[k]){const L=ra[k]=ra[k]||[];if(!L.some(x=>x[0]==e[0]&&Math.abs(x[1]-e[1])<0.3)){L.push(e);mix=true}}for(const k in loc.done)if(!rd[k]){rd={...rd,[k]:loc.done[k]};mix=true}for(const k in loc.str)if(!rs[k]){rs={...rs,[k]:loc.str[k]};mix=true}}localStorage.setItem("mp-done",JSON.stringify(rd));localStorage.setItem("mp-act",JSON.stringify(ra));localStorage.setItem("mp-mv",JSON.stringify(data.mv||[]));localStorage.setItem("mp-str",JSON.stringify(rs));if(data.t10)localStorage.setItem("mp-t10",String(data.t10));else localStorage.removeItem("mp-t10");localStorage.setItem("mp-ts",String(mix?Date.now():rt));location.reload();return}if(l>rt&&tkn()){sset("Lokale Änderungen werden gespeichert…");push();return}sset(tkn()?"Mit GitHub synchronisiert.":"Daten aus GitHub geladen. Zum Speichern auf diesem Gerät einen Token eintragen.")}catch(e){sset("GitHub nicht erreichbar, zeige die Daten dieses Geräts.")}}
 const tui=()=>{const h=!!tkn();tok.hidden=h;document.getElementById("tsv").hidden=h;document.getElementById("tdl").hidden=!h};
 document.getElementById("tsv").addEventListener("click",()=>{const v=tok.value.trim();if(!v)return;try{localStorage.setItem("mp-tok",v)}catch(e){}tok.value="";tui();pull()});
 document.getElementById("tdl").addEventListener("click",()=>{try{localStorage.removeItem("mp-tok")}catch(e){}tui();sset("Token entfernt. Änderungen werden nur noch auf diesem Gerät gespeichert.")});

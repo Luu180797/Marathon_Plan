@@ -365,6 +365,9 @@ const tui=()=>{const h=!!tkn();tok.hidden=h;document.getElementById("tsv").hidde
 document.getElementById("tsv").addEventListener("click",()=>{const v=tok.value.trim();if(!v)return;try{localStorage.setItem("mp-tok",v)}catch(e){}tok.value="";tui();pull()});
 document.getElementById("tdl").addEventListener("click",()=>{try{localStorage.removeItem("mp-tok")}catch(e){}tui();sset("Token entfernt. Änderungen werden nur noch auf diesem Gerät gespeichert.")});
 tui();pull();
+const ver=()=>fetch(location.pathname,{cache:"no-store"}).then(r=>r.ok?r.text():null).catch(()=>null);
+let pageV=null,hidAt=0;ver().then(t=>pageV=t);
+document.addEventListener("visibilitychange",async()=>{if(document.hidden){hidAt=Date.now();return}if(Date.now()-hidAt<20000)return;try{const r=await navigator.serviceWorker.getRegistration();if(r)r.update()}catch(e){}const t=await ver();if(t&&pageV&&t!==pageV){location.reload();return}pull()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>

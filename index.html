@@ -37,7 +37,8 @@ body[data-v=plan] .chart,body[data-v=dehnen] .vd{padding-top:max(24px,calc(env(s
 .bar i{position:absolute;left:0;right:0;bottom:0;background:var(--blue);border-radius:2px}
 .bar.on i,.bar.race i{background:var(--acc)}
 .axis{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:4px;font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
-.ft{height:120px}.ft .bar{cursor:default}.ft .bar i{background:var(--acc)}
+.ft{height:140px}.ft .bar{cursor:default}.ft .bar i{background:var(--acc)}
+.ft .bar span{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
 .mv{margin-top:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 </style>
 </head>
@@ -363,7 +364,7 @@ let pk=0,ak=0,tk=0,wOk=0,wDone=0;
 W.forEach((w,i)=>{let a1=0,p1=0;PD[i].forEach((p,d)=>{const n=i*7+d;tk+=p.km;p1+=p.km;let r=0;for(const a of A[lk(dOf(n))]||[])if(a[0]=="Run")r+=a[1];a1+=r;if(n<=D){pk+=p.km;ak+=r}});if((i+1)*7-1<D){wDone++;if(a1>=p1*.9)wOk++}});
 const FT=W.map((w,i)=>{let fd=0,ft=0;for(let k=0;k<7;k++)for(const a of A[lk(dOf(i*7+k))]||[])if(a[0]=="Run"&&a[5]){fd+=a[5][0];ft+=a[5][1]}return ft>=600&&fd>0?ft/fd:0});
 const fv=FT.filter(x=>x),fmn=Math.min(...fv),fmx=Math.max(...fv);
-document.getElementById("ftb").innerHTML=FT.map((p,i)=>`<div class="bar" title="${p?`Woche ${i+1}: ${pace(p,1)} /km`:""}" style="height:${p?(fmx>fmn?30+70*(fmx-p)/(fmx-fmn):70):0}%"><i style="height:100%"></i></div>`).join("");
+document.getElementById("ftb").innerHTML=FT.map((p,i)=>`<div class="bar" title="${p?`Woche ${i+1}: ${pace(p,1)} /km`:""}" style="height:${p?(fmx>fmn?30+70*(fmx-p)/(fmx-fmn):70):0}%"><i style="height:100%"></i>${p?`<span>${pace(p,1)}</span>`:""}</div>`).join("");
 document.getElementById("fta").innerHTML=W.map((w,i)=>`<span>${i+1}</span>`).join("");
 const fi=FT.findIndex(x=>x),fl=FT.length-1-[...FT].reverse().findIndex(x=>x);
 document.getElementById("fts").textContent=fv.length<2?"Noch zu wenig Daten. Sobald du in zwei Wochen GPX-Läufe mit Puls hochgeladen hast (mind. 10 min in Zone 2), siehst du hier deinen Trend.":`Woche ${fl+1}: ${pace(FT[fl],1)} /km in Zone 2. Im Vergleich zu Woche ${fi+1} (${pace(FT[fi],1)} /km) ${FT[fl]<FT[fi]?`${Math.round(FT[fi]-FT[fl])} s pro km schneller`:FT[fl]>FT[fi]?`${Math.round(FT[fl]-FT[fi])} s pro km langsamer`:"gleich schnell"}.`;

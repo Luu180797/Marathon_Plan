@@ -24,8 +24,8 @@ h1,h2,h3{line-height:1.05;margin:0}
 .wrap{max-width:900px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-body[data-v=plan] .vs,body[data-v=dehnen] .vs,body:not([data-v=plan]) .vp,body:not([data-v=dehnen]) .vd{display:none}
-body[data-v=plan] .chart,body[data-v=dehnen] .vd{padding-top:max(24px,calc(env(safe-area-inset-top,0px) + 16px))}
+body[data-v=plan] .vs,body:not([data-v=plan]) .vp{display:none}
+body[data-v=plan] .chart{padding-top:max(24px,calc(env(safe-area-inset-top,0px) + 16px))}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs a{flex:1;min-height:60px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px;color:var(--mute);text-decoration:none}
 .tabs a.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
@@ -194,7 +194,7 @@ body.moving .day summary{outline:1px dashed var(--acc);outline-offset:-1px}
 </style>
 <section class="dat band vp"><div class="wrap">
   <h2>Daten sichern</h2>
-  <p class="sub">Häkchen, GPX-Läufe, Dehn-Tage und Verschiebungen werden in GitHub gespeichert (Datei data.json im Repo) und beim Öffnen auf jedem Gerät geladen. Zum Speichern braucht jedes Gerät einmalig einen GitHub-Token.</p>
+  <p class="sub">Häkchen, GPX-Läufe und Verschiebungen werden in GitHub gespeichert (Datei data.json im Repo) und beim Öffnen auf jedem Gerät geladen. Zum Speichern braucht jedes Gerät einmalig einen GitHub-Token.</p>
   <p id="sst"></p>
   <div class="row"><input type="password" id="tok" placeholder="GitHub-Token (github_pat_…)" autocomplete="off" aria-label="GitHub-Token"><button type="button" id="tsv">Token speichern</button><button type="button" id="tdl" hidden>Token entfernen</button></div>
   <p class="sub">Token erstellen: GitHub → Settings → Developer settings → Fine-grained tokens. Nur das Repo Marathon_Plan auswählen, Berechtigung „Contents: Read and write“. Der Token bleibt nur auf diesem Gerät.</p>
@@ -205,48 +205,9 @@ body.moving .day summary{outline:1px dashed var(--acc);outline-offset:-1px}
   <p id="dst"></p>
 </div></section>
 
-<style>
-.dh h2{font-size:clamp(22px,4.5vw,28px);font-weight:600;letter-spacing:-.01em;margin:0}
-.dh h3{font-size:20px;margin:30px 0 4px}
-.gtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-.dots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:6px 0 22px;text-align:center;font-size:13px;color:var(--mute)}
-.dots i{display:block;height:10px;border-radius:5px;background:var(--blue2);margin-top:6px}
-.dots .y i{background:var(--acc)}.dots .t{color:var(--ink);font-weight:600}
-.tim{background:#0f1b25;color:#f3f5f7;border-radius:6px;padding:22px 20px;margin-bottom:14px}
-.tim small{color:#9fb0bf;font-size:14px}
-.tnow{font-size:clamp(24px,6vw,34px);font-weight:300;margin:6px 0 0;line-height:1.1}
-.tclock{font-size:clamp(56px,16vw,88px);font-weight:300;letter-spacing:-.03em;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums}
-.tsub{color:#c5d0d9;font-size:15px;min-height:1.5em}
-.tim .trk{background:rgba(255,255,255,.15)}
-.tim .row{display:flex;gap:10px;margin-top:16px;align-items:center}
-.gsv{flex:1;min-height:52px;border:0;border-radius:6px;background:#f3f5f7;color:#0f1b25;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
-.lnk2{min-height:52px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:none;color:#f3f5f7;font:inherit;font-weight:600;cursor:pointer}
-.lnk2[hidden]{display:none}
-.dl{list-style:none;padding:0;margin:0}
-.dl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.dl li small{grid-column:1;color:var(--mute);font-size:14px}
-.dl li em{font-style:normal;color:var(--mute);font-size:14px;white-space:nowrap;grid-row:1/3;grid-column:2;align-self:center}
-.dl li.on b{color:var(--acc)}
-</style>
-<section class="dh band vd"><div class="wrap">
-  <div class="gtop"><h2>Dehnen</h2><span class="sub" id="dwk" style="margin:0"></span></div>
-  <div class="dots" id="ddots"></div>
-  <div class="tim">
-    <small id="tstep"></small>
-    <div class="tnow" id="tname"></div>
-    <div class="tclock" id="tclock"></div>
-    <div class="tsub" id="tside"></div>
-    <div class="trk"><i id="tbar" style="width:0%"></i></div>
-    <div class="row"><button type="button" id="tgo" class="gsv">Start</button><button type="button" id="tskip" class="lnk2" hidden>Überspringen</button></div>
-  </div>
-  <button type="button" id="dtog" class="mv"></button>
-  <h3>Ablauf, 30 Minuten</h3>
-  <p class="sub">Bei „je Seite“ wechselt der Timer in der Hälfte mit einem Ton. Bildschirm während dem Dehnen anlassen.</p>
-  <ol class="dl" id="dlist"></ol>
-</div></section>
 <div class="mvb" id="mvb" hidden><span>Tippe auf den Tag, mit dem du tauschen willst</span><button type="button" id="mvx">Abbrechen</button></div>
 
-<nav class="tabs"><a href="#start" id="t-start">Start</a><a href="#plan" id="t-plan">Plan</a><a href="#dehnen" id="t-dehnen">Dehnen</a></nav>
+<nav class="tabs"><a href="#start" id="t-start">Start</a><a href="#plan" id="t-plan">Plan</a></nav>
 <script>
 {
 const W=[
@@ -355,8 +316,7 @@ const bar=v=>`<div class="trk"><i style="width:${Math.min(v,1)*100}%"></i></div>
 document.getElementById("ph").textContent=`Woche ${wi+1}: ${wp?Math.round(wa/wp*100):0} % der Kilometer`;
 document.getElementById("pdt").textContent=`${ww[1]} · ${s0.getDate()}.${s0.getMonth()+1}. – ${e0.getDate()}.${e0.getMonth()+1}.${wi===cw?" · aktuelle Woche":""}`;
 document.getElementById("wp").disabled=wi===0;document.getElementById("wx").disabled=wi===W.length-1;
-let sd=0;for(let d=0;d<7;d++)if(ST[lk(dOf(wi*7+d))])sd++;
-document.getElementById("big").innerHTML=`<div><b>${wa.toFixed(1)} / ${wp} km</b>${bar(wp?wa/wp:0)}<span>gelaufen / geplant</span></div><div><b>${la.toFixed(1)} / ${lp} km</b>${bar(lp?la/lp:0)}<span>längster Lauf / geplanter Long Run</span></div><div><b>${tok} / ${tp}</b>${bar(tp?tok/tp:0)}<span>Trainings erfüllt (bis heute)</span></div><div><b>${sd} / 7</b>${bar(sd/7)}<span>Tage gedehnt</span></div>`;
+document.getElementById("big").innerHTML=`<div><b>${wa.toFixed(1)} / ${wp} km</b>${bar(wp?wa/wp:0)}<span>gelaufen / geplant</span></div><div><b>${la.toFixed(1)} / ${lp} km</b>${bar(lp?la/lp:0)}<span>längster Lauf / geplanter Long Run</span></div><div><b>${tok} / ${tp}</b>${bar(tp?tok/tp:0)}<span>Trainings erfüllt (bis heute)</span></div>`;
 const ZN=[["Z1 Erholung","unter 130"],["Z2 Grundlage","130–152"],["Z3 Tempo / MP","152–172"],["Z4 Schwelle","172–182"],["Z5 Intervall","über 182"]];
 const rows=ZN.map((z,j)=>[z[0],"Puls "+z[1],pz[j],az[j]]).concat([["Fussball","Training",pf,af]]);const mz=Math.max(1,...rows.map(r=>Math.max(r[2],r[3])));
 document.getElementById("zones").innerHTML=rows.map(r=>`<div class="zr"><span>${r[0]}<small>${r[1]}</small></span><div class="zb"><i style="width:${r[2]/mz*100}%"></i><u style="width:${r[3]/mz*100}%"></u></div><em>${fm(r[3])} / ${fm(r[2])}</em></div>`).join("");
@@ -370,7 +330,7 @@ const fi=FT.findIndex(x=>x),fl=FT.length-1-[...FT].reverse().findIndex(x=>x);
 document.getElementById("fts").textContent=fv.length<2?"Noch zu wenig Daten. Sobald du in zwei Wochen GPX-Läufe mit Puls hochgeladen hast (mind. 10 min in Zone 2), siehst du hier deinen Trend.":`Woche ${fl+1}: ${pace(FT[fl],1)} /km in Zone 2. Im Vergleich zu Woche ${fi+1} (${pace(FT[fi],1)} /km) ${FT[fl]<FT[fi]?`${Math.round(FT[fi]-FT[fl])} s pro km schneller`:FT[fl]>FT[fi]?`${Math.round(FT[fl]-FT[fi])} s pro km langsamer`:"gleich schnell"}.`;
 document.getElementById("tot").innerHTML=`<div><b>${ak.toFixed(0)} / ${pk.toFixed(0)} km</b>${bar(pk?ak/pk:0)}<span>gelaufen / geplant bis heute</span></div><div><b>${ak.toFixed(0)} / ${tk.toFixed(0)} km</b>${bar(ak/tk)}<span>ganze Vorbereitung</span></div><div><b>${wOk} / ${wDone}</b><span>abgeschlossene Wochen mit mind. 90 % der Kilometer</span></div>`};
 document.getElementById("wp").addEventListener("click",()=>{sel=Math.max(0,sel-1);prog()});document.getElementById("wx").addEventListener("click",()=>{sel=Math.min(W.length-1,sel+1);prog()});
-const view=()=>{const h=location.hash.slice(1);const v=["plan","dehnen"].includes(h)?h:"start";document.body.dataset.v=v;for(const t of ["start","plan","dehnen"])document.getElementById("t-"+t).classList.toggle("on",v==t)};
+const view=()=>{const h=location.hash.slice(1);const v=h=="plan"?h:"start";document.body.dataset.v=v;for(const t of ["start","plan"])document.getElementById("t-"+t).classList.toggle("on",v==t)};
 window.addEventListener("hashchange",()=>{view();scrollTo(0,0)});view();
 const st=()=>{const ks=Object.keys(A).sort();const n=Object.values(A).flat().filter(a=>a[0]=="Run").length;document.getElementById("upst").textContent=ks.length?`${n} Läufe im Plan · letzte Aktivität ${ks[ks.length-1].split("-").reverse().join(".")}`:"Nach jedem Lauf die GPX-Datei aus Strava laden";document.getElementById("clr").hidden=!ks.length;prog()};
 const rr=()=>{const open=[...document.querySelectorAll("details[open]")].map(x=>x.id);render();document.querySelectorAll("details").forEach(x=>x.open=open.includes(x.id));st()};
@@ -386,26 +346,7 @@ document.getElementById("bk").addEventListener("click",async()=>{const s=JSON.st
 document.getElementById("bi").addEventListener("click",()=>{bt.value="";bt.hidden=false;document.getElementById("bir").hidden=false;bt.focus();dst.textContent="Backup-Text einfügen und bestätigen."});
 document.getElementById("bgo").addEventListener("click",()=>{try{const o=JSON.parse(bt.value);if(!o||o.v!==1)throw 0;localStorage.setItem("mp-done",JSON.stringify(o.done||{}));localStorage.setItem("mp-act",JSON.stringify(o.act||{}));localStorage.setItem("mp-mv",JSON.stringify(o.mv||[]));localStorage.setItem("mp-str",JSON.stringify(o.str||{}));touch(1);location.reload()}catch(e){dst.textContent="Das ist kein gültiger Backup-Text."}});
 document.getElementById("br").addEventListener("click",()=>{try{localStorage.removeItem("mp-mv")}catch(e){}touch(1);location.reload()});
-const DR=[["Waden gestreckt","an der Wand, Ferse am Boden",60,1],["Soleus","wie Waden, Knie leicht gebeugt",60,1],["Hüftbeuger","Ausfallschritt, Becken nach vorn schieben",90,1],["Hintere Oberschenkel","liegend, Bein mit Band hochziehen",90,1],["Oberschenkel vorne","Couch-Stretch an Wand oder Sofa",90,1],["Adduktoren","Froschposition oder Schmetterling",120,0],["Gesäss","Taube, Oberkörper nach vorn",90,1],["Brustwirbelsäule","Open Book, seitlich liegend",60,1],["Brust und Schulter","Unterarm am Türrahmen",60,1],["Rücken und Lat","Kindhaltung, Arme weit nach vorn",120,0],["Hüfte 90/90","Beine im 90/90, langsam wechseln",120,0],["Faszienrolle","Waden und Oberschenkel, langsam rollen",240,0]];
-const TT=DR.map(d=>d[2]*(d[3]?2:1)),TOT=TT.reduce((a,b)=>a+b,0);
-let ti=-1,tl=0,tr=false,tEnd=0,tk=null,ac=null,tsd=0;
-const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
-const beep=()=>{try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}};
-const tbtn=t=>document.getElementById("tgo").textContent=t;
-const tdraw=()=>{const nm=document.getElementById("tname"),cl=document.getElementById("tclock"),sd=document.getElementById("tside"),stp=document.getElementById("tstep"),br=document.getElementById("tbar");
-if(ti<0){nm.textContent="Bereit?";cl.textContent=mmss(TOT);sd.textContent="";stp.textContent=`30 min · ${DR.length} Übungen`;br.style.width="0%"}
-else if(ti>=DR.length){nm.textContent="Fertig, gut gemacht";cl.textContent="0:00";sd.textContent="Heute ist eingetragen.";stp.textContent="";br.style.width="100%"}
-else{const d=DR[ti];nm.textContent=d[0];cl.textContent=mmss(Math.max(0,Math.ceil(tl)));sd.textContent=d[1]+(d[3]?(tl>d[2]?" · linke Seite":" · rechte Seite"):"");stp.textContent=`Übung ${ti+1} von ${DR.length}`;br.style.width=(TT.slice(0,ti).reduce((a,b)=>a+b,0)+TT[ti]-tl)/TOT*100+"%"}
-document.querySelectorAll("#dlist li").forEach((li,i)=>li.classList.toggle("on",i===ti))};
-const drender=()=>{const mo=new Date(t0);mo.setDate(t0.getDate()-((t0.getDay()+6)%7));let n=0;document.getElementById("ddots").innerHTML=DN.map((x,i)=>{const d=new Date(mo);d.setDate(mo.getDate()+i);const y=!!ST[lk(d)];if(y)n++;return `<div class="${y?"y":""}${lk(d)===lk(t0)?" t":""}">${x}<i></i></div>`}).join("");document.getElementById("dwk").textContent=`${n} von 7 Tagen diese Woche`;document.getElementById("dtog").textContent=ST[lk(t0)]?"Heute erledigt ✓ (rückgängig machen)":"Heute als erledigt markieren"};
-const tfin=()=>{tr=false;clearInterval(tk);ti=DR.length;ST[lk(t0)]=1;stsave();drender();prog();tbtn("Nochmal");document.getElementById("tskip").hidden=true};
-const tnext=()=>{ti++;tsd=0;if(ti>=DR.length){beep();tfin();return}tl=TT[ti];tEnd=Date.now()+tl*1000};
-const ttick=()=>{if(!tr)return;tl=(tEnd-Date.now())/1000;const d=DR[ti];if(d[3]&&!tsd&&tl<=d[2]){tsd=1;beep()}if(tl<=0){beep();tnext()}tdraw()};
-document.getElementById("dlist").innerHTML=DR.map(d=>`<li><b>${d[0]}</b><small>${d[1]}</small><em>${d[3]?`je Seite ${d[2]} s`:mmss(d[2])+" min"}</em></li>`).join("");
-document.getElementById("tgo").addEventListener("click",()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume()}catch(e){}if(ti<0||ti>=DR.length){ti=0;tsd=0;tl=TT[0]}if(tr){tr=false;clearInterval(tk);tbtn("Weiter")}else{tr=true;tEnd=Date.now()+tl*1000;clearInterval(tk);tk=setInterval(ttick,250);tbtn("Pause");document.getElementById("tskip").hidden=false}tdraw()});
-document.getElementById("tskip").addEventListener("click",()=>{if(ti<0||ti>=DR.length)return;tnext();tdraw()});
-document.getElementById("dtog").addEventListener("click",()=>{const k=lk(t0);if(ST[k])delete ST[k];else ST[k]=1;stsave();drender();prog()});
-drender();tdraw();
+
 const GH="https://api.github.com/repos/Luu180797/Marathon_Plan/contents/data.json";
 const sst=document.getElementById("sst"),tok=document.getElementById("tok");
 const tkn=()=>{try{return localStorage.getItem("mp-tok")||""}catch(e){return ""}};

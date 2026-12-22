@@ -9,8 +9,8 @@ const PLAN_START = "2026-12-14";
 const PLAN_END = "2027-04-11";
 const { STRAVA_CLIENT_ID: id, STRAVA_CLIENT_SECRET: secret, STRAVA_REFRESH_TOKEN: refresh } = process.env;
 if (!id || !secret || !refresh) {
-  console.error("STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET oder STRAVA_REFRESH_TOKEN fehlt.");
-  process.exit(1);
+  console.log("Strava-Secrets noch nicht eingetragen, nichts zu tun.");
+  process.exit(0);
 }
 
 async function api(path, token) {
